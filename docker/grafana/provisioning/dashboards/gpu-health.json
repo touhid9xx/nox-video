@@ -1,0 +1,56 @@
+{
+  "uid": "gpu-health",
+  "title": "GPU Health",
+  "tags": ["vsr", "gpu"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "annotations": { "list": [] },
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "VRAM peak by model (MB)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "vram_peak_mb", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Completed jobs",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 0 },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "refId": "A", "expr": "sum(jobs_completed_total)" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Model cache hits",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "model_cache_hit_total", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Model cache misses",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "model_cache_miss_total", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Notes",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "options": {
+        "content": "Cache counters are worker-local. A dedicated GPU exporter (DCGM) and a worker metrics endpoint are future work; vram_peak_mb comes from the DB-backed collector on the API."
+      }
+    }
+  ]
+}

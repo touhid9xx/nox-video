@@ -32,6 +32,7 @@ from backend.infrastructure.repositories.sqlalchemy_enhancement_run import (
     SqlAlchemyEnhancementRunRepository,
 )
 from backend.infrastructure.repositories.sqlalchemy_job import SqlAlchemyJobRepository
+from backend.infrastructure.repositories.sqlalchemy_kpi import SqlAlchemyKpiRepository
 from backend.infrastructure.repositories.sqlalchemy_model_profile import (
     SqlAlchemyModelProfileRepository,
 )
@@ -85,6 +86,11 @@ def video_repo(database: Database) -> SqlAlchemyVideoRepository:
 @pytest.fixture
 def job_repo(database: Database) -> SqlAlchemyJobRepository:
     return SqlAlchemyJobRepository(database.session_factory)
+
+
+@pytest.fixture
+def kpi_repo(database: Database) -> SqlAlchemyKpiRepository:
+    return SqlAlchemyKpiRepository(database.session_factory)
 
 
 @pytest.fixture
@@ -191,6 +197,7 @@ def container(
     vram_guard: NvmlVramGuard,
     quality_metrics: SkimageQualityMetrics,
     llm: FakeLlmAdapter,
+    kpi_repo: SqlAlchemyKpiRepository,
 ) -> Container:
     return Container(
         settings=test_settings,
@@ -214,6 +221,7 @@ def container(
         vram_guard=vram_guard,
         quality_metrics=quality_metrics,
         llm=llm,
+        kpi_repo=kpi_repo,
     )
 
 

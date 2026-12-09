@@ -1,0 +1,29 @@
+groups:
+  - name: vsr
+    rules:
+      - alert: HighVRAMUsage
+        expr: max(vram_peak_mb) > 5500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VRAM peak above 5.5 GB (model {{ $labels.model }})"
+          description: "The 6 GB ceiling is close. Reduce the tile size or unload idle models."
+
+      - alert: JobFailureRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API 5xx rate is elevated"
+          description: "Jobs or dependent services keep failing; check the worker and API logs."
+
+      - alert: QueueBacklog
+        expr: sum(rate(http_requests_total{handler=~"/api/v1/jobs.*",method=~"(?i)post"}[5m])) > 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Job submissions are outpacing the GPU worker"
+          description: "The GPU worker is serialized (concurrency=1); a backlog is expected under load."

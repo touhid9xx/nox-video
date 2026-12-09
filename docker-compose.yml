@@ -34,6 +34,7 @@ services:
       - "9090:9090"
     volumes:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -47,6 +48,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: admin
     volumes:
       - vsr_grafana:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
 
   jaeger:
     image: jaegertracing/all-in-one:1.57

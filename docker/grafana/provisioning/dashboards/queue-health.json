@@ -1,0 +1,63 @@
+{
+  "uid": "queue-health",
+  "title": "Queue Health",
+  "tags": ["vsr", "queue"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "annotations": { "list": [] },
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Job submission rate (POST /api/v1/jobs)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_requests_total{handler=~\"/api/v1/jobs.*\"}[5m]))",
+          "legendFormat": "jobs/s"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API 5xx rate",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m]))", "legendFormat": "5xx/s" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Completed jobs per model",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "jobs_completed_total", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Job latency (s) per model",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "job_latency_seconds", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Notes",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 16 },
+      "options": {
+        "content": "Celery queue depth is not exported yet (a Redis/Celery exporter is future work). Backlog pressure is approximated by the job submission rate."
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@ from backend.application.use_cases.compare_models import CompareModels
 from backend.application.use_cases.enqueue_job import EnqueueJob
 from backend.composition.container import Container
 from backend.domain.exceptions import ResourceNotFoundError
-from backend.domain.value_objects import ModelName, VideoId
+from backend.domain.value_objects import JobStatus, ModelName, VideoId
 from backend.infrastructure.external.prometheus_collectors import EnhancementQualityCollector
 from backend.infrastructure.external.quality_metrics import SkimageQualityMetrics
 from backend.tests.factories import make_enhancement_run, make_job, make_video
@@ -134,9 +134,17 @@ async def test_quality_collector_exposes_latest_run_per_model(container: Contain
     run = replace(make_enhancement_run(job.id), psnr=30.5, ssim=0.91)
     await container.run_repo.add(run)
 
+    job.status = JobStatus.COMPLETED
+    job.vram_peak_mb = 499
+    job.latency_seconds = 5.4
+    await container.job_repo.update(job)
+
     collector = EnhancementQualityCollector(container.database.session_factory)
     families = {family.name: family for family in collector.collect()}
 
     assert families["quality_psnr"].samples[0].labels["model"] == "real_esrgan"
     assert families["quality_psnr"].samples[0].value == pytest.approx(30.5)
     assert families["quality_ssim"].samples[0].value == pytest.approx(0.91)
+    assert families["vram_peak_mb"].samples[0].value == pytest.approx(499)
+    assert families["job_latency_seconds"].samples[0].value == pytest.approx(5.4)
+    assert families["jobs_completed_total"].samples[0].value == pytest.approx(1)

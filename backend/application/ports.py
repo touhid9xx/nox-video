@@ -197,6 +197,17 @@ class QualityMetrics:
     ssim: float
 
 
+@dataclass(frozen=True, slots=True)
+class KpiSnapshot:
+    """Aggregated dashboard KPIs (vendor-free numbers)."""
+
+    videos_total: int
+    jobs_completed: int
+    avg_latency_seconds: float
+    avg_psnr: float
+    top_model_by_psnr: str | None
+
+
 class QualityMetricsPort(Protocol):
     """PSNR/SSIM of enhanced frames against a bicubic reference of the source."""
 
@@ -209,6 +220,12 @@ class QualityMetricsPort(Protocol):
         model_name: ModelName,
         sample_limit: int = 5,
     ) -> QualityMetrics: ...
+
+
+class KpiRepositoryPort(Protocol):
+    """Aggregate reads for the dashboard (one adapter owns the SQL)."""
+
+    async def snapshot(self) -> KpiSnapshot: ...
 
 
 class VideoIOPort(Protocol):

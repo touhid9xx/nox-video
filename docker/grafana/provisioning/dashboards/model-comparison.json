@@ -1,0 +1,47 @@
+{
+  "uid": "model-comparison",
+  "title": "Model Comparison",
+  "tags": ["vsr", "models"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "annotations": { "list": [] },
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "PSNR by model",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "quality_psnr", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "SSIM by model",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "quality_ssim", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "VRAM peak (MB) by model",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "options": { "orientation": "horizontal", "displayMode": "gradient" },
+      "targets": [{ "refId": "A", "expr": "vram_peak_mb", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Latency (s) by model",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "job_latency_seconds", "legendFormat": "{{model}}" }]
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from backend.application.ports import (
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
+    KpiRepositoryPort,
     LlmPort,
     ProbePort,
     ProgressBusPort,
@@ -70,6 +71,11 @@ def get_token_service(container: Annotated[Any, Depends(get_container)]) -> Toke
 def get_llm(container: Annotated[Any, Depends(get_container)]) -> LlmPort:
     llm: LlmPort = container.llm
     return llm
+
+
+def get_kpi_repo(container: Annotated[Any, Depends(get_container)]) -> KpiRepositoryPort:
+    kpi_repo: KpiRepositoryPort = container.kpi_repo
+    return kpi_repo
 
 
 def get_video_repo(container: Annotated[Any, Depends(get_container)]) -> VideoRepositoryPort:

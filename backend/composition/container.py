@@ -14,6 +14,7 @@ from backend.application.ports import (
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
+    KpiRepositoryPort,
     LlmPort,
     ModelAdapterPort,
     ModelProfileRepositoryPort,
@@ -52,6 +53,7 @@ from backend.infrastructure.repositories.sqlalchemy_enhancement_run import (
     SqlAlchemyEnhancementRunRepository,
 )
 from backend.infrastructure.repositories.sqlalchemy_job import SqlAlchemyJobRepository
+from backend.infrastructure.repositories.sqlalchemy_kpi import SqlAlchemyKpiRepository
 from backend.infrastructure.repositories.sqlalchemy_model_profile import (
     SqlAlchemyModelProfileRepository,
 )
@@ -86,6 +88,7 @@ class Container:
     vram_guard: VramGuardPort
     quality_metrics: QualityMetricsPort
     llm: LlmPort
+    kpi_repo: KpiRepositoryPort
 
     async def dispose(self) -> None:
         self.model_registry.stop_idle_monitor()
@@ -167,4 +170,5 @@ def build_container(settings: Settings) -> Container:
         vram_guard=vram_guard,
         quality_metrics=SkimageQualityMetrics(),
         llm=(FakeLlmAdapter() if settings.llm_adapter == "fake" else OpenCodeLlmAdapter(settings)),
+        kpi_repo=SqlAlchemyKpiRepository(database.session_factory),
     )
