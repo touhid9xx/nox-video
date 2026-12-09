@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
+from dataclasses import replace
+from uuid import UUID, uuid4
 
+import pytest
 from httpx import AsyncClient
 
 from backend.composition.container import Container
-from backend.tests.factories import make_video
+from backend.domain.value_objects import JobId
+from backend.tests.factories import make_enhancement_run, make_video
 
 PASSWORD = "Sup3r-Secret-Pass!"
 
@@ -51,6 +54,17 @@ async def test_compare_creates_report_and_jobs(
     reports = await async_client.get("/api/v1/reports", headers=headers)
     assert reports.status_code == 200
     assert [item["id"] for item in reports.json()] == [report["id"]]
+
+    job_id = UUID(report["job_ids"][0])
+    await container.run_repo.add(replace(make_enhancement_run(JobId(job_id)), psnr=27.5, ssim=0.88))
+    metrics = await async_client.get(f"/api/v1/compare/{report['id']}/metrics", headers=headers)
+    assert metrics.status_code == 200
+    rows = metrics.json()
+    assert len(rows) == 2
+    first = next(row for row in rows if row["job_id"] == str(job_id))
+    assert first["psnr"] == pytest.approx(27.5)
+    assert first["ssim"] == pytest.approx(0.88)
+    assert next(row for row in rows if row["job_id"] != str(job_id))["psnr"] is None
 
 
 async def test_compare_rejects_empty_model_list(

@@ -10,6 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.application.ports import (
     ComparisonReportRepositoryPort,
+    EnhancementRunRepositoryPort,
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
@@ -100,6 +101,13 @@ def get_comparison_report_repo(
 ) -> ComparisonReportRepositoryPort:
     report_repo: ComparisonReportRepositoryPort = container.report_repo
     return report_repo
+
+
+def get_enhancement_run_repo(
+    container: Annotated[Any, Depends(get_container)],
+) -> EnhancementRunRepositoryPort:
+    run_repo: EnhancementRunRepositoryPort = container.run_repo
+    return run_repo
 
 
 _bearer_scheme = HTTPBearer(auto_error=False)

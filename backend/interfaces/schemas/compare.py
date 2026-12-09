@@ -8,6 +8,20 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.domain.value_objects import JobStatus
+
+
+class ModelMetricsResponse(BaseModel):
+    """One row of the comparison chart/table (quality + cost per model)."""
+
+    model_name: str
+    job_id: UUID
+    status: JobStatus
+    psnr: float | None
+    ssim: float | None
+    vram_peak_mb: int | None
+    latency_seconds: float | None
+
 
 class CompareRequest(BaseModel):
     video_id: UUID

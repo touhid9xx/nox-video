@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, status
 
 from backend.application.ports import (
     ComparisonReportRepositoryPort,
+    EnhancementRunRepositoryPort,
     JobQueuePort,
     JobRepositoryPort,
     VideoRepositoryPort,
@@ -21,11 +22,16 @@ from backend.domain.value_objects import ModelName, VideoId
 from backend.interfaces.deps import (
     get_comparison_report_repo,
     get_current_user,
+    get_enhancement_run_repo,
     get_job_queue,
     get_job_repo,
     get_video_repo,
 )
-from backend.interfaces.schemas.compare import CompareRequest, ComparisonReportResponse
+from backend.interfaces.schemas.compare import (
+    CompareRequest,
+    ComparisonReportResponse,
+    ModelMetricsResponse,
+)
 
 router = APIRouter(prefix="/compare", tags=["compare"])
 
@@ -34,6 +40,7 @@ VideoRepo = Annotated[VideoRepositoryPort, Depends(get_video_repo)]
 JobRepo = Annotated[JobRepositoryPort, Depends(get_job_repo)]
 JobQueueDep = Annotated[JobQueuePort, Depends(get_job_queue)]
 ReportRepo = Annotated[ComparisonReportRepositoryPort, Depends(get_comparison_report_repo)]
+RunRepo = Annotated[EnhancementRunRepositoryPort, Depends(get_enhancement_run_repo)]
 
 
 def get_compare_models(
@@ -76,3 +83,39 @@ async def get_comparison(
     if report is None:
         raise ResourceNotFoundError(f"Comparison report {report_id} not found")
     return ComparisonReportResponse.model_validate(report)
+
+
+@router.get(
+    "/{report_id}/metrics",
+    response_model=list[ModelMetricsResponse],
+    summary="Per-model quality and cost for a comparison report",
+)
+async def get_comparison_metrics(
+    report_id: UUID,
+    current_user: CurrentUser,
+    report_repo: ReportRepo,
+    job_repo: JobRepo,
+    run_repo: RunRepo,
+) -> list[ModelMetricsResponse]:
+    report = await report_repo.get_by_id(report_id)
+    if report is None:
+        raise ResourceNotFoundError(f"Comparison report {report_id} not found")
+
+    results: list[ModelMetricsResponse] = []
+    for job_id in report.job_ids:
+        job = await job_repo.get_by_id(job_id)
+        if job is None:
+            continue
+        run = await run_repo.get_by_job(job_id)
+        results.append(
+            ModelMetricsResponse(
+                model_name=str(job.model_name),
+                job_id=job.id,
+                status=job.status,
+                psnr=run.psnr if run is not None else None,
+                ssim=run.ssim if run is not None else None,
+                vram_peak_mb=job.vram_peak_mb,
+                latency_seconds=job.latency_seconds,
+            )
+        )
+    return results

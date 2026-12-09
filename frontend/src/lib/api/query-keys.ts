@@ -18,6 +18,7 @@ export const reportKeys = {
   all: ["reports"] as const,
   list: () => [...reportKeys.all, "list"] as const,
   byId: (id: string) => [...reportKeys.all, "detail", id] as const,
+  metrics: (id: string) => [...reportKeys.all, "metrics", id] as const,
 };
 
 export const modelKeys = {
