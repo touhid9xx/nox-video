@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, enabled: true },
-  { href: "/dashboard/videos", label: "Videos", icon: Clapperboard, enabled: false },
+  { href: "/dashboard/videos", label: "Videos", icon: Clapperboard, enabled: true },
   { href: "/dashboard/compare", label: "Compare", icon: Columns2, enabled: false },
   { href: "/dashboard/assistant", label: "Assistant", icon: Sparkles, enabled: false },
   { href: "/dashboard/settings", label: "Settings", icon: Settings, enabled: false },
