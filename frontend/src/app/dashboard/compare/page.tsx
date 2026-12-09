@@ -70,9 +70,12 @@ export default function ComparePage() {
 
   const videos = useVideos({ limit: 50 });
   const reports = useReports();
+  // Default to the newest report's source video: outputs are often selected by mistake
+  // (they appear first in the video list) and reports are keyed by the SOURCE video.
+  const effectiveVideoId = selectedVideoId || reports.data?.[0]?.source_video_id || "";
   const latestReport = useMemo(
-    () => reports.data?.find((report) => report.source_video_id === selectedVideoId),
-    [reports.data, selectedVideoId],
+    () => reports.data?.find((report) => report.source_video_id === effectiveVideoId),
+    [reports.data, effectiveVideoId],
   );
   const metrics = useComparisonMetrics(latestReport?.id);
 
@@ -105,7 +108,7 @@ export default function ComparePage() {
           id="compare-video"
           data-testid="compare-video-select"
           className="h-9 max-w-full rounded-md border border-input bg-background px-3 text-sm"
-          value={selectedVideoId}
+          value={effectiveVideoId}
           onChange={(event) => setSelectedVideoId(event.target.value)}
         >
           <option value="">Select a video…</option>
@@ -118,7 +121,7 @@ export default function ComparePage() {
         {videos.isError && <span className="text-sm text-destructive">{videos.error.message}</span>}
       </div>
 
-      {!selectedVideoId ? (
+      {!effectiveVideoId ? (
         <Card className="glass">
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
             <Clapperboard className="size-8" />

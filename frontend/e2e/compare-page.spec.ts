@@ -60,6 +60,38 @@ test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: "vsr_session", value: "1", url: "http://localhost:3000" }]);
 });
 
+test("compare page auto-selects the newest report's source video", async ({ page }) => {
+  await page.route(/\/api\/v1\/videos(\?.*)?$/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json", ...CORS },
+      body: JSON.stringify({ items: [VIDEO], total: 1, limit: 50, offset: 0 }),
+    });
+  });
+  await page.route(/\/api\/v1\/reports(\?.*)?$/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json", ...CORS },
+      body: JSON.stringify([REPORT]),
+    });
+  });
+  await page.route(/\/api\/v1\/compare\/[0-9a-f-]+\/metrics$/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json", ...CORS },
+      body: JSON.stringify(METRICS),
+    });
+  });
+
+  await page.goto("/dashboard/compare");
+
+  await expect(page.getByTestId("compare-video-select")).toHaveValue(VIDEO_ID);
+  await expect(
+    page.getByTestId("compare-model-chart").locator('svg[role="application"]'),
+  ).toBeVisible();
+  await expect(page.getByTestId("compare-metrics-table").locator("tbody tr")).toHaveCount(2);
+});
+
 test("compare page explains a video without any report instead of loading forever", async ({
   page,
 }) => {
