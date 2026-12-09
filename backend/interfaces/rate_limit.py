@@ -6,10 +6,20 @@ The per-route limit strings are configured from Settings at app creation
 
 from __future__ import annotations
 
+from fastapi import Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from backend.domain.entities import User
+
 limiter = Limiter(key_func=get_remote_address)
+
+
+def user_or_ip_key(request: Request) -> str:
+    """Per-user key when authenticated (set by get_current_user), else per-IP."""
+    user: User | None = getattr(request.state, "user", None)
+    return str(user.id) if user is not None else get_remote_address(request)
+
 
 _rate_limits: dict[str, str] = {
     "login": "5/minute",

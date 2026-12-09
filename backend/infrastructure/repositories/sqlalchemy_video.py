@@ -5,7 +5,17 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, Integer, String, Uuid, select
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Uuid,
+    func,
+    select,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column, sessionmaker
 
@@ -142,6 +152,17 @@ class SqlAlchemyVideoRepository:
             statement = statement.where(VideoModel.status == status.value)
         with self._session_factory() as session:
             return [_to_domain(model) for model in session.scalars(statement)]
+
+    async def count(
+        self, *, owner_id: UserId | None = None, status: VideoStatus | None = None
+    ) -> int:
+        statement = select(func.count()).select_from(VideoModel)
+        if owner_id is not None:
+            statement = statement.where(VideoModel.owner_id == owner_id)
+        if status is not None:
+            statement = statement.where(VideoModel.status == status.value)
+        with self._session_factory() as session:
+            return int(session.scalar(statement) or 0)
 
     async def update(self, video: Video) -> Video:
         with self._session_factory() as session:

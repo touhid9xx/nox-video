@@ -10,8 +10,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.application.ports import (
     HealthPort,
+    ProbePort,
     RefreshTokenBlacklistPort,
+    StoragePort,
     UserRepositoryPort,
+    VideoRepositoryPort,
 )
 from backend.core.config import Settings
 from backend.core.security import TokenService
@@ -58,10 +61,26 @@ def get_token_service(container: Annotated[Any, Depends(get_container)]) -> Toke
     return token_service
 
 
+def get_video_repo(container: Annotated[Any, Depends(get_container)]) -> VideoRepositoryPort:
+    video_repo: VideoRepositoryPort = container.video_repo
+    return video_repo
+
+
+def get_storage(container: Annotated[Any, Depends(get_container)]) -> StoragePort:
+    storage: StoragePort = container.storage
+    return storage
+
+
+def get_probe(container: Annotated[Any, Depends(get_container)]) -> ProbePort:
+    probe: ProbePort = container.probe
+    return probe
+
+
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)],
     user_repo: Annotated[UserRepositoryPort, Depends(get_user_repo)],
     token_service: Annotated[TokenService, Depends(get_token_service)],
@@ -78,6 +97,8 @@ async def get_current_user(
     user = await user_repo.get_by_id(user_id)
     if user is None or not user.is_active:
         raise AuthenticationError("User is not active")
+    # Exposed for per-user rate-limit keys (slowapi key_func).
+    request.state.user = user
     return user
 
 

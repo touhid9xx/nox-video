@@ -16,6 +16,7 @@ from backend.composition.container import Container
 from backend.core.config import Settings
 from backend.core.security import TokenService
 from backend.infrastructure.database import Base, Database
+from backend.infrastructure.drivers.storage_local import LocalVideoStorage
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
 from backend.infrastructure.repositories.sqlalchemy_comparison_report import (
@@ -31,7 +32,7 @@ from backend.infrastructure.repositories.sqlalchemy_model_profile import (
 from backend.infrastructure.repositories.sqlalchemy_user import SqlAlchemyUserRepository
 from backend.infrastructure.repositories.sqlalchemy_video import SqlAlchemyVideoRepository
 from backend.interfaces.rate_limit import limiter
-from backend.tests.fakes import FakeHealth, make_settings
+from backend.tests.fakes import FakeHealth, FakeProbe, make_settings
 
 
 @pytest.fixture
@@ -94,6 +95,16 @@ def audit_repo(database: Database) -> SqlAlchemyAuditLogRepository:
 
 
 @pytest.fixture
+def storage(test_settings: Settings) -> LocalVideoStorage:
+    return LocalVideoStorage(test_settings)
+
+
+@pytest.fixture
+def probe() -> FakeProbe:
+    return FakeProbe()
+
+
+@pytest.fixture
 def refresh_blacklist() -> RedisRefreshTokenBlacklist:
     return RedisRefreshTokenBlacklist(fakeredis.FakeRedis())
 
@@ -117,6 +128,8 @@ def container(
     audit_repo: SqlAlchemyAuditLogRepository,
     refresh_blacklist: RedisRefreshTokenBlacklist,
     token_service: TokenService,
+    storage: LocalVideoStorage,
+    probe: FakeProbe,
 ) -> Container:
     return Container(
         settings=test_settings,
@@ -131,6 +144,8 @@ def container(
         audit_repo=audit_repo,
         refresh_blacklist=refresh_blacklist,
         token_service=token_service,
+        storage=storage,
+        probe=probe,
     )
 
 

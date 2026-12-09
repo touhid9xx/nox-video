@@ -34,6 +34,16 @@ class ConcurrencyConflictError(DomainError):
     default_message = "The resource was modified by another operation."
 
 
+class UnsupportedMediaTypeError(ValidationError):
+    code = "unsupported_media_type"
+    default_message = "Unsupported media type."
+
+
+class PayloadTooLargeError(ValidationError):
+    code = "payload_too_large"
+    default_message = "Payload is too large."
+
+
 class AuthenticationError(DomainError):
     code = "unauthenticated"
     default_message = "Authentication required."

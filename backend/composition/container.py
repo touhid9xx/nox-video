@@ -13,13 +13,17 @@ from backend.application.ports import (
     HealthPort,
     JobRepositoryPort,
     ModelProfileRepositoryPort,
+    ProbePort,
     RefreshTokenBlacklistPort,
+    StoragePort,
     UserRepositoryPort,
     VideoRepositoryPort,
 )
 from backend.core.config import Settings
 from backend.core.security import TokenService
 from backend.infrastructure.database import Database
+from backend.infrastructure.drivers.storage_local import LocalVideoStorage
+from backend.infrastructure.drivers.video_probe_ffprobe import FfprobeVideoProbe
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.external.system_health import SystemHealth
 from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
@@ -53,6 +57,8 @@ class Container:
     audit_repo: AuditLogRepositoryPort
     refresh_blacklist: RefreshTokenBlacklistPort
     token_service: TokenService
+    storage: StoragePort
+    probe: ProbePort
 
     def dispose(self) -> None:
         self.health.close()
@@ -80,4 +86,6 @@ def build_container(settings: Settings) -> Container:
         audit_repo=SqlAlchemyAuditLogRepository(database.session_factory),
         refresh_blacklist=RedisRefreshTokenBlacklist(redis_client),
         token_service=TokenService.from_settings(settings),
+        storage=LocalVideoStorage(settings),
+        probe=FfprobeVideoProbe(settings),
     )

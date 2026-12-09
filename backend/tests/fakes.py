@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-from backend.application.ports import ComponentHealth
+from backend.application.ports import ComponentHealth, VideoMetadata
 from backend.core.config import Settings
 from backend.domain.entities import User
 from backend.domain.exceptions import DuplicateResourceError
@@ -70,6 +71,23 @@ class FakeUserRepository:
             raise DuplicateResourceError(f"A user with email {user.email} already exists")
         self.users[user.id] = user
         return user
+
+
+class FakeProbe:
+    """In-memory ProbePort: returns configurable metadata, records probed paths."""
+
+    def __init__(self) -> None:
+        self.metadata = VideoMetadata(
+            width=640, height=360, duration_seconds=10.0, fps=30.0, codec="h264"
+        )
+        self.calls: list[Path] = []
+        self.error: Exception | None = None
+
+    async def probe(self, path: Path) -> VideoMetadata:
+        self.calls.append(path)
+        if self.error is not None:
+            raise self.error
+        return self.metadata
 
 
 class FakeRefreshBlacklist:

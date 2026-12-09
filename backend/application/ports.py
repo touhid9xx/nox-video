@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from pathlib import Path
+from typing import BinaryIO, Protocol
 from uuid import UUID
 
 from backend.domain.entities import (
@@ -67,6 +68,10 @@ class VideoRepositoryPort(Protocol):
         offset: int = 0,
     ) -> list[Video]: ...
 
+    async def count(
+        self, *, owner_id: UserId | None = None, status: VideoStatus | None = None
+    ) -> int: ...
+
     async def update(self, video: Video) -> Video: ...
 
 
@@ -110,6 +115,42 @@ class AuditLogRepositoryPort(Protocol):
     async def add(self, entry: AuditLog) -> AuditLog: ...
 
     async def list_recent(self, limit: int = 100) -> list[AuditLog]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class IncomingVideo:
+    """Vendor-neutral upload DTO (no FastAPI UploadFile in the application layer)."""
+
+    filename: str
+    content_type: str
+    stream: BinaryIO
+
+
+@dataclass(frozen=True, slots=True)
+class StoredVideo:
+    sha256: str
+    size_bytes: int
+    path: Path
+    ext: str
+
+
+@dataclass(frozen=True, slots=True)
+class VideoMetadata:
+    width: int
+    height: int
+    duration_seconds: float
+    fps: float
+    codec: str
+
+
+class StoragePort(Protocol):
+    async def store(self, incoming: IncomingVideo) -> StoredVideo: ...
+
+    async def delete(self, path: Path) -> None: ...
+
+
+class ProbePort(Protocol):
+    async def probe(self, path: Path) -> VideoMetadata: ...
 
 
 class RefreshTokenBlacklistPort(Protocol):
