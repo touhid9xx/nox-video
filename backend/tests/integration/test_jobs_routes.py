@@ -83,6 +83,17 @@ async def test_get_job_returns_status(async_client: AsyncClient, container: Cont
     assert response.json()["status"] == "queued"
 
 
+async def test_list_jobs_for_a_video(async_client: AsyncClient, container: Container) -> None:
+    headers = await _auth_headers(async_client)
+    job_id = await _enqueue(async_client, headers, container)
+    job = await container.job_repo.get_by_id(JobId(UUID(job_id)))
+    assert job is not None
+
+    response = await async_client.get(f"/api/v1/jobs?video_id={job.video_id}", headers=headers)
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [job_id]
+
+
 async def test_stream_emits_status_and_done(
     async_client: AsyncClient, container: Container, progress_bus: FakeProgressBus
 ) -> None:

@@ -188,6 +188,20 @@ async def test_get_video_by_id_and_404(async_client: AsyncClient) -> None:
     assert missing.json()["error"]["code"] == "not_found"
 
 
+async def test_content_endpoint_streams_the_stored_file(async_client: AsyncClient) -> None:
+    headers = await _auth_headers(async_client)
+    uploaded = await _upload(async_client, headers)
+    video_id = uploaded.json()["id"]
+
+    content = await async_client.get(f"/api/v1/videos/{video_id}/content")
+    assert content.status_code == 200
+    assert content.headers["content-type"].startswith("video/mp4")
+    assert len(content.content) == len(MP4_BYTES)
+
+    missing = await async_client.get(f"/api/v1/videos/{uuid4()}/content")
+    assert missing.status_code == 404
+
+
 async def test_soft_delete_video(async_client: AsyncClient) -> None:
     headers = await _auth_headers(async_client)
     uploaded = await _upload(async_client, headers)

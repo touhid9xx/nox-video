@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, API_BASE_URL } from "@/lib/api/client";
 import type { VideoListFilters } from "@/lib/api/query-keys";
 import {
   videoListResponseSchema,
@@ -28,6 +28,11 @@ export function listVideos(
 
 export function getVideo(id: string, token?: string | null): Promise<Video> {
   return apiFetch(`/api/v1/videos/${id}`, videoSchema, { token });
+}
+
+/** Direct file URL for <video src> (browsers can't send bearer headers there). */
+export function videoContentUrl(id: string): string {
+  return `${API_BASE_URL}/api/v1/videos/${id}/content`;
 }
 
 export function deleteVideo(id: string, token?: string | null): Promise<void> {

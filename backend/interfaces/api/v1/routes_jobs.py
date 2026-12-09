@@ -8,7 +8,7 @@ from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import StreamingResponse
 
 from backend.application.ports import (
@@ -76,6 +76,14 @@ async def create_job(
         VideoId(payload.video_id), ModelName(payload.model_name), payload.config
     )
     return JobResponse.model_validate(job)
+
+
+@router.get("/jobs", response_model=list[JobResponse], summary="List jobs for a video")
+async def list_jobs(
+    video_id: Annotated[UUID, Query()], current_user: CurrentUser, job_repo: JobRepo
+) -> list[JobResponse]:
+    jobs = await job_repo.list_by_video(VideoId(video_id))
+    return [JobResponse.model_validate(job) for job in jobs]
 
 
 @router.get("/jobs/{job_id}", response_model=JobResponse, summary="Get a job")

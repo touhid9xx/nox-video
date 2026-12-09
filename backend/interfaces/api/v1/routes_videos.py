@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
+from fastapi.responses import FileResponse
 
 from backend.application.ports import (
     IncomingVideo,
@@ -114,6 +116,22 @@ async def list_videos(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get(
+    "/{video_id}/content",
+    summary="Stream the stored video file (UUID acts as the capability)",
+    response_class=FileResponse,
+)
+async def get_video_content(video_id: UUID, video_repo: VideoRepo) -> FileResponse:
+    # Public on purpose: <video src> cannot send an Authorization header.
+    video = await video_repo.get_by_id(VideoId(video_id))
+    if video is None or video.status is VideoStatus.DELETED:
+        raise ResourceNotFoundError(f"Video {video_id} not found")
+    path = Path(video.storage_path)
+    if not path.exists():
+        raise ResourceNotFoundError(f"Stored file for video {video_id} is missing")
+    return FileResponse(path, media_type="video/mp4", filename=video.filename)
 
 
 @router.get("/{video_id}", response_model=VideoResponse, summary="Get a video")
