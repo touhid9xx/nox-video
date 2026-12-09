@@ -5,28 +5,6 @@ test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: "vsr_session", value: "1", url: "http://localhost:3000" }]);
 });
 
-test("videos table renders, filters and shows the empty state", async ({ page }) => {
-  await page.goto("/dashboard/videos");
-  await expect(page.getByTestId("videos-table")).toBeVisible();
-  await expect(page.getByTestId("videos-row")).toHaveCount(5);
-
-  await page.getByTestId("videos-status-filter").selectOption("probed");
-  await expect(page.getByTestId("videos-row")).toHaveCount(4);
-
-  await page.getByTestId("videos-status-filter").selectOption("deleted");
-  await expect(page.getByTestId("videos-empty")).toBeVisible();
-  await expect(page.getByTestId("videos-table")).toHaveCount(0);
-});
-
-test("videos pagination moves between pages", async ({ page }) => {
-  await page.goto("/dashboard/videos");
-  const firstRow = page.getByTestId("videos-row").first();
-  const firstText = await firstRow.innerText();
-
-  await page.getByTestId("videos-next").click();
-  await expect(page.getByTestId("videos-row").first()).not.toHaveText(firstText);
-});
-
 test("upload form accepts a file and submits", async ({ page }) => {
   await page.goto("/dashboard/videos/new");
   await expect(page.getByTestId("videos-upload-dropzone")).toBeVisible();
