@@ -1,22 +1,33 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-/** UI state only: server data belongs in TanStack Query, never here. */
-export type AuthUser = {
-  id: string;
-  email: string;
-  role: "admin" | "operator" | "viewer";
-};
+import type { AuthUser } from "@/lib/schemas/auth";
 
+/** UI/session state only: server data belongs in TanStack Query, never here. */
 type AuthState = {
   accessToken: string | null;
+  refreshToken: string | null;
   user: AuthUser | null;
-  setSession: (session: { accessToken: string; user: AuthUser }) => void;
+  setSession: (session: {
+    accessToken: string;
+    refreshToken: string;
+    user?: AuthUser | null;
+  }) => void;
+  setUser: (user: AuthUser | null) => void;
   clearSession: () => void;
 };
 
-export const useAuthStore = create<AuthState>((set) => ({
-  accessToken: null,
-  user: null,
-  setSession: ({ accessToken, user }) => set({ accessToken, user }),
-  clearSession: () => set({ accessToken: null, user: null }),
-}));
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      accessToken: null,
+      refreshToken: null,
+      user: null,
+      setSession: ({ accessToken, refreshToken, user = null }) =>
+        set({ accessToken, refreshToken, user }),
+      setUser: (user) => set({ user }),
+      clearSession: () => set({ accessToken: null, refreshToken: null, user: null }),
+    }),
+    { name: "vsr-auth" },
+  ),
+);

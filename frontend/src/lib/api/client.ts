@@ -65,5 +65,8 @@ export async function apiFetch<T>(
     throw new ApiError(message, { status: response.status, code, requestId });
   }
 
+  if (response.status === 204) {
+    return schema.parse(undefined);
+  }
   return schema.parse(await response.json());
 }
