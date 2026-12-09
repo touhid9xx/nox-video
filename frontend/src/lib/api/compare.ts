@@ -20,3 +20,10 @@ export function getComparisonMetrics(
     token,
   });
 }
+
+export function getReport(
+  reportId: string,
+  token?: string | null,
+): Promise<ComparisonReport> {
+  return apiFetch(`/api/v1/compare/${reportId}`, comparisonReportSchema, { token });
+}

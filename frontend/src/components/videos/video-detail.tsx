@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ModelSuggestSheet } from "@/components/assistant/model-suggest-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -177,6 +178,10 @@ export function VideoDetail({ videoId }: { videoId: string }) {
                 )}
                 Run another model
               </Button>
+              <ModelSuggestSheet
+                videoId={videoId}
+                onUse={(suggestion) => setSelectedModel(suggestion.model)}
+              />
             </div>
           </CardContent>
         </Card>

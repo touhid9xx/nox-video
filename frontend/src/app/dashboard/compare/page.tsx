@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3, Clapperboard, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Bar,
@@ -243,7 +244,12 @@ export default function ComparePage() {
                 {(reports.data ?? []).map((report) => (
                   <TableRow key={report.id}>
                     <TableCell className="font-mono text-xs">
-                      {report.id.slice(0, 8)}…
+                      <Link
+                        href={`/dashboard/compare/${report.id}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {report.id.slice(0, 8)}…
+                      </Link>
                     </TableCell>
                     <TableCell>{videoName(report.source_video_id)}</TableCell>
                     <TableCell>{report.job_ids.length}</TableCell>
