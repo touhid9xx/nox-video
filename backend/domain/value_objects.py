@@ -27,6 +27,12 @@ class JobStatus(StrEnum):
     VRAM_LIMIT = "vram_limit"
 
 
+class VideoStatus(StrEnum):
+    UPLOADED = "uploaded"
+    PROBED = "probed"
+    DELETED = "deleted"
+
+
 class ScaleFactor(IntEnum):
     X2 = 2
     X4 = 4

@@ -7,16 +7,34 @@ from dataclasses import dataclass
 import redis
 
 from backend.application.ports import (
+    AuditLogRepositoryPort,
+    ComparisonReportRepositoryPort,
+    EnhancementRunRepositoryPort,
     HealthPort,
+    JobRepositoryPort,
+    ModelProfileRepositoryPort,
     RefreshTokenBlacklistPort,
     UserRepositoryPort,
+    VideoRepositoryPort,
 )
 from backend.core.config import Settings
 from backend.core.security import TokenService
 from backend.infrastructure.database import Database
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.external.system_health import SystemHealth
+from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
+from backend.infrastructure.repositories.sqlalchemy_comparison_report import (
+    SqlAlchemyComparisonReportRepository,
+)
+from backend.infrastructure.repositories.sqlalchemy_enhancement_run import (
+    SqlAlchemyEnhancementRunRepository,
+)
+from backend.infrastructure.repositories.sqlalchemy_job import SqlAlchemyJobRepository
+from backend.infrastructure.repositories.sqlalchemy_model_profile import (
+    SqlAlchemyModelProfileRepository,
+)
 from backend.infrastructure.repositories.sqlalchemy_user import SqlAlchemyUserRepository
+from backend.infrastructure.repositories.sqlalchemy_video import SqlAlchemyVideoRepository
 
 
 @dataclass
@@ -27,6 +45,12 @@ class Container:
     health: HealthPort
     database: Database
     user_repo: UserRepositoryPort
+    video_repo: VideoRepositoryPort
+    job_repo: JobRepositoryPort
+    model_profile_repo: ModelProfileRepositoryPort
+    run_repo: EnhancementRunRepositoryPort
+    report_repo: ComparisonReportRepositoryPort
+    audit_repo: AuditLogRepositoryPort
     refresh_blacklist: RefreshTokenBlacklistPort
     token_service: TokenService
 
@@ -48,6 +72,12 @@ def build_container(settings: Settings) -> Container:
         health=SystemHealth(settings),
         database=database,
         user_repo=SqlAlchemyUserRepository(database.session_factory),
+        video_repo=SqlAlchemyVideoRepository(database.session_factory),
+        job_repo=SqlAlchemyJobRepository(database.session_factory),
+        model_profile_repo=SqlAlchemyModelProfileRepository(database.session_factory),
+        run_repo=SqlAlchemyEnhancementRunRepository(database.session_factory),
+        report_repo=SqlAlchemyComparisonReportRepository(database.session_factory),
+        audit_repo=SqlAlchemyAuditLogRepository(database.session_factory),
         refresh_blacklist=RedisRefreshTokenBlacklist(redis_client),
         token_service=TokenService.from_settings(settings),
     )

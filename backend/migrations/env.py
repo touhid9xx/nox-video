@@ -11,7 +11,15 @@ from backend.core.config import Settings
 from backend.infrastructure.database import Base
 
 # Import every ORM model module so Base.metadata is complete for autogenerate.
-from backend.infrastructure.repositories import sqlalchemy_user  # noqa: F401
+from backend.infrastructure.repositories import (  # noqa: F401
+    sqlalchemy_audit,
+    sqlalchemy_comparison_report,
+    sqlalchemy_enhancement_run,
+    sqlalchemy_job,
+    sqlalchemy_model_profile,
+    sqlalchemy_user,
+    sqlalchemy_video,
+)
 
 config = context.config
 

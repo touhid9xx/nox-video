@@ -17,7 +17,19 @@ from backend.core.config import Settings
 from backend.core.security import TokenService
 from backend.infrastructure.database import Base, Database
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
+from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
+from backend.infrastructure.repositories.sqlalchemy_comparison_report import (
+    SqlAlchemyComparisonReportRepository,
+)
+from backend.infrastructure.repositories.sqlalchemy_enhancement_run import (
+    SqlAlchemyEnhancementRunRepository,
+)
+from backend.infrastructure.repositories.sqlalchemy_job import SqlAlchemyJobRepository
+from backend.infrastructure.repositories.sqlalchemy_model_profile import (
+    SqlAlchemyModelProfileRepository,
+)
 from backend.infrastructure.repositories.sqlalchemy_user import SqlAlchemyUserRepository
+from backend.infrastructure.repositories.sqlalchemy_video import SqlAlchemyVideoRepository
 from backend.interfaces.rate_limit import limiter
 from backend.tests.fakes import FakeHealth, make_settings
 
@@ -25,7 +37,7 @@ from backend.tests.fakes import FakeHealth, make_settings
 @pytest.fixture
 def test_settings(tmp_path: Path) -> Settings:
     return make_settings(
-        db_url=f"sqlite+pysqlite:///{tmp_path / 'vsr-test.db'}",
+        db_url="sqlite+pysqlite:///:memory:",
         video_storage_root=tmp_path / "videos",
         video_tmp_root=tmp_path / "tmp",
         video_artifacts_root=tmp_path / "artifacts",
@@ -52,6 +64,36 @@ def user_repo(database: Database) -> SqlAlchemyUserRepository:
 
 
 @pytest.fixture
+def video_repo(database: Database) -> SqlAlchemyVideoRepository:
+    return SqlAlchemyVideoRepository(database.session_factory)
+
+
+@pytest.fixture
+def job_repo(database: Database) -> SqlAlchemyJobRepository:
+    return SqlAlchemyJobRepository(database.session_factory)
+
+
+@pytest.fixture
+def model_profile_repo(database: Database) -> SqlAlchemyModelProfileRepository:
+    return SqlAlchemyModelProfileRepository(database.session_factory)
+
+
+@pytest.fixture
+def run_repo(database: Database) -> SqlAlchemyEnhancementRunRepository:
+    return SqlAlchemyEnhancementRunRepository(database.session_factory)
+
+
+@pytest.fixture
+def report_repo(database: Database) -> SqlAlchemyComparisonReportRepository:
+    return SqlAlchemyComparisonReportRepository(database.session_factory)
+
+
+@pytest.fixture
+def audit_repo(database: Database) -> SqlAlchemyAuditLogRepository:
+    return SqlAlchemyAuditLogRepository(database.session_factory)
+
+
+@pytest.fixture
 def refresh_blacklist() -> RedisRefreshTokenBlacklist:
     return RedisRefreshTokenBlacklist(fakeredis.FakeRedis())
 
@@ -67,6 +109,12 @@ def container(
     fake_health: FakeHealth,
     database: Database,
     user_repo: SqlAlchemyUserRepository,
+    video_repo: SqlAlchemyVideoRepository,
+    job_repo: SqlAlchemyJobRepository,
+    model_profile_repo: SqlAlchemyModelProfileRepository,
+    run_repo: SqlAlchemyEnhancementRunRepository,
+    report_repo: SqlAlchemyComparisonReportRepository,
+    audit_repo: SqlAlchemyAuditLogRepository,
     refresh_blacklist: RedisRefreshTokenBlacklist,
     token_service: TokenService,
 ) -> Container:
@@ -75,6 +123,12 @@ def container(
         health=fake_health,
         database=database,
         user_repo=user_repo,
+        video_repo=video_repo,
+        job_repo=job_repo,
+        model_profile_repo=model_profile_repo,
+        run_repo=run_repo,
+        report_repo=report_repo,
+        audit_repo=audit_repo,
         refresh_blacklist=refresh_blacklist,
         token_service=token_service,
     )

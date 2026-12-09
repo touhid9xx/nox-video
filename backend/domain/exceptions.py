@@ -29,6 +29,11 @@ class DuplicateResourceError(DomainError):
     default_message = "Resource already exists."
 
 
+class ConcurrencyConflictError(DomainError):
+    code = "concurrency_conflict"
+    default_message = "The resource was modified by another operation."
+
+
 class AuthenticationError(DomainError):
     code = "unauthenticated"
     default_message = "Authentication required."

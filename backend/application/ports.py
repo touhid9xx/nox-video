@@ -4,9 +4,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Protocol
+from uuid import UUID
 
-from backend.domain.entities import User
-from backend.domain.value_objects import UserId
+from backend.domain.entities import (
+    AuditLog,
+    ComparisonReport,
+    EnhancementRun,
+    Job,
+    ModelProfile,
+    User,
+    Video,
+)
+from backend.domain.value_objects import JobId, ModelName, UserId, VideoId, VideoStatus
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +49,67 @@ class UserRepositoryPort(Protocol):
     async def get_by_email(self, email: str) -> User | None: ...
 
     async def add(self, user: User) -> User: ...
+
+
+class VideoRepositoryPort(Protocol):
+    async def add(self, video: Video) -> Video: ...
+
+    async def get_by_id(self, video_id: VideoId) -> Video | None: ...
+
+    async def get_by_sha256(self, sha256: str) -> Video | None: ...
+
+    async def list(
+        self,
+        *,
+        owner_id: UserId | None = None,
+        status: VideoStatus | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Video]: ...
+
+    async def update(self, video: Video) -> Video: ...
+
+
+class JobRepositoryPort(Protocol):
+    async def add(self, job: Job) -> Job: ...
+
+    async def get_by_id(self, job_id: JobId) -> Job | None: ...
+
+    async def get_by_triple(
+        self, video_id: VideoId, model_name: ModelName, config_hash: str
+    ) -> Job | None: ...
+
+    async def list_by_video(self, video_id: VideoId) -> list[Job]: ...
+
+    async def update(self, job: Job) -> Job: ...
+
+
+class ModelProfileRepositoryPort(Protocol):
+    async def upsert(self, profile: ModelProfile) -> ModelProfile: ...
+
+    async def get_by_name(self, name: ModelName) -> ModelProfile | None: ...
+
+    async def list_all(self) -> list[ModelProfile]: ...
+
+
+class EnhancementRunRepositoryPort(Protocol):
+    async def add(self, run: EnhancementRun) -> EnhancementRun: ...
+
+    async def get_by_job(self, job_id: JobId) -> EnhancementRun | None: ...
+
+
+class ComparisonReportRepositoryPort(Protocol):
+    async def add(self, report: ComparisonReport) -> ComparisonReport: ...
+
+    async def get_by_id(self, report_id: UUID) -> ComparisonReport | None: ...
+
+    async def list_recent(self, limit: int = 20) -> list[ComparisonReport]: ...
+
+
+class AuditLogRepositoryPort(Protocol):
+    async def add(self, entry: AuditLog) -> AuditLog: ...
+
+    async def list_recent(self, limit: int = 100) -> list[AuditLog]: ...
 
 
 class RefreshTokenBlacklistPort(Protocol):
