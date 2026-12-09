@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Agent progress file (gitignored by design)
+agent.md
+
+# Data & artifacts
+data/
+models/
+artifacts/
+*.log
+
+# Docker volumes (named volumes live in Docker, these are local bind leftovers)
+docker/grafana/data/
+
+# Frontend
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/playwright-report/
+frontend/test-results/
+
+# OS
+.DS_Store
+Thumbs.db

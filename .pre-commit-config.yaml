@@ -1,0 +1,27 @@
+# Local hooks use the tools installed in the project venv (no remote hook revs to drift).
+# One-time setup:  pre-commit install
+# gitleaks must be installed separately:  winget install Gitleaks.Gitleaks
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff-format
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: mypy backend
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks protect --staged
+        language: system
+        pass_filenames: false

@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vsr-backend"
+version = "0.1.0"
+description = "Video super-resolution platform backend (FastAPI, Onion + single point of entry)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.32,<1.0",
+  "pydantic>=2.9,<3.0",
+  "pydantic-settings>=2.6,<3.0",
+  "sqlalchemy>=2.0,<3.0",
+  "psycopg[binary]>=3.2,<4.0",
+  "redis>=5.2,<6.0",
+  "httpx>=0.28,<1.0",
+  "PyJWT>=2.10,<3.0",
+  "passlib[argon2]>=1.7.4,<2.0",
+  "argon2-cffi>=23.1,<26.0",
+  "structlog>=24.4,<26.0",
+  "prometheus-fastapi-instrumentator>=8.0,<9.0",
+  "prometheus-client>=0.21,<1.0",
+  "pynvml>=11.5,<12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9.0",
+  "pytest-asyncio>=0.24,<2.0",
+  "pytest-cov>=6.0,<8.0",
+  "fakeredis>=2.26,<3.0",
+  "ruff>=0.8,<1.0",
+  "mypy>=1.13,<2.0",
+  "bandit>=1.7,<2.0",
+  "pre-commit>=4.0,<5.0",
+]
+
+# The repo root is the import root (`backend.main`), while this pyproject lives inside
+# backend/. Mapping the `backend` package to this directory keeps BOTH
+# `pip install -e backend[dev]` and `uvicorn backend.main:app` valid.
+# NOTE: every new package directory must be added to this list.
+[tool.setuptools]
+package-dir = { "backend" = "." }
+packages = [
+  "backend",
+  "backend.core",
+  "backend.domain",
+  "backend.application",
+  "backend.application.use_cases",
+  "backend.infrastructure",
+  "backend.infrastructure.repositories",
+  "backend.infrastructure.drivers",
+  "backend.infrastructure.external",
+  "backend.interfaces",
+  "backend.interfaces.api",
+  "backend.interfaces.api.v1",
+  "backend.interfaces.schemas",
+  "backend.interfaces.middleware",
+  "backend.composition",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# mypy config lives in the repo-root mypy.ini (mypy discovers config from the
+# current directory upward, and the gate runs `mypy backend` from the repo root).
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
