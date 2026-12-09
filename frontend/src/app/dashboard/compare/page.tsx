@@ -137,13 +137,20 @@ export default function ComparePage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {reports.isPending || metrics.isPending ? (
+              {reports.isPending ? (
+                <LoadingCard label="Loading comparison chart" />
+              ) : latestReport === undefined ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  No comparison report for this video yet. Pick the source video a comparison
+                  was run on, or start one from a video page.
+                </p>
+              ) : metrics.isPending ? (
                 <LoadingCard label="Loading comparison chart" />
               ) : metrics.isError ? (
                 <ErrorCard message={metrics.error.message} onRetry={() => void metrics.refetch()} />
               ) : chartData.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
-                  No comparison report for this video yet.
+                  This report has no per-model metrics yet.
                 </p>
               ) : (
                 <div data-testid="compare-model-chart" className="h-80 w-full">
@@ -181,38 +188,44 @@ export default function ComparePage() {
               <CardTitle>Per-model metrics</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table data-testid="compare-metrics-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Model</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>PSNR</TableHead>
-                    <TableHead>SSIM</TableHead>
-                    <TableHead>VRAM peak</TableHead>
-                    <TableHead>Latency</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(metrics.data ?? []).map((row) => (
-                    <TableRow key={row.job_id}>
-                      <TableCell className="font-medium">{row.model_name}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{row.status}</Badge>
-                      </TableCell>
-                      <TableCell>{row.psnr != null ? row.psnr.toFixed(2) : "–"}</TableCell>
-                      <TableCell>{row.ssim != null ? row.ssim.toFixed(3) : "–"}</TableCell>
-                      <TableCell>
-                        {row.vram_peak_mb != null ? `${row.vram_peak_mb} MB` : "–"}
-                      </TableCell>
-                      <TableCell>
-                        {row.latency_seconds != null
-                          ? `${row.latency_seconds.toFixed(2)} s`
-                          : "–"}
-                      </TableCell>
+              {(metrics.data ?? []).length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  No per-model metrics to show yet.
+                </p>
+              ) : (
+                <Table data-testid="compare-metrics-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Model</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>PSNR</TableHead>
+                      <TableHead>SSIM</TableHead>
+                      <TableHead>VRAM peak</TableHead>
+                      <TableHead>Latency</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(metrics.data ?? []).map((row) => (
+                      <TableRow key={row.job_id}>
+                        <TableCell className="font-medium">{row.model_name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{row.status}</Badge>
+                        </TableCell>
+                        <TableCell>{row.psnr != null ? row.psnr.toFixed(2) : "–"}</TableCell>
+                        <TableCell>{row.ssim != null ? row.ssim.toFixed(3) : "–"}</TableCell>
+                        <TableCell>
+                          {row.vram_peak_mb != null ? `${row.vram_peak_mb} MB` : "–"}
+                        </TableCell>
+                        <TableCell>
+                          {row.latency_seconds != null
+                            ? `${row.latency_seconds.toFixed(2)} s`
+                            : "–"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </>
