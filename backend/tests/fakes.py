@@ -6,6 +6,9 @@ from typing import Any
 
 from backend.application.ports import ComponentHealth
 from backend.core.config import Settings
+from backend.domain.entities import User
+from backend.domain.exceptions import DuplicateResourceError
+from backend.domain.value_objects import UserId
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -44,6 +47,43 @@ class FakeHealth:
 
     async def check_ffmpeg(self) -> ComponentHealth:
         return self.results["ffmpeg"]
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class FakeUserRepository:
+    """In-memory UserRepositoryPort."""
+
+    def __init__(self) -> None:
+        self.users: dict[UserId, User] = {}
+
+    async def get_by_id(self, user_id: UserId) -> User | None:
+        return self.users.get(user_id)
+
+    async def get_by_email(self, email: str) -> User | None:
+        normalized = email.strip().lower()
+        return next((user for user in self.users.values() if user.email == normalized), None)
+
+    async def add(self, user: User) -> User:
+        if await self.get_by_email(user.email) is not None:
+            raise DuplicateResourceError(f"A user with email {user.email} already exists")
+        self.users[user.id] = user
+        return user
+
+
+class FakeRefreshBlacklist:
+    """In-memory RefreshTokenBlacklistPort."""
+
+    def __init__(self) -> None:
+        self.revoked: dict[str, int] = {}
+        self.closed = False
+
+    async def blacklist(self, jti: str, ttl_seconds: int) -> None:
+        self.revoked[jti] = ttl_seconds
+
+    async def is_blacklisted(self, jti: str) -> bool:
+        return jti in self.revoked
 
     def close(self) -> None:
         self.closed = True

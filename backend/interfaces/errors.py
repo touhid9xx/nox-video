@@ -6,6 +6,7 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.domain.exceptions import DomainError
@@ -16,6 +17,8 @@ _DOMAIN_STATUS: dict[str, int] = {
     "validation_error": 400,
     "not_found": 404,
     "duplicate_resource": 409,
+    "unauthenticated": 401,
+    "forbidden": 403,
     "job_failure": 500,
     "model_load_error": 503,
     "vram_limit": 503,
@@ -77,6 +80,15 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException) -> J
     return _envelope(request, status_code=exc.status_code, code=code, message=message)
 
 
+async def rate_limit_error_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return _envelope(
+        request,
+        status_code=429,
+        code="rate_limited",
+        message=f"Rate limit exceeded: {exc.detail}",
+    )
+
+
 async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.exception(
         "unhandled_error", request_id=_request_id(request), error_type=type(exc).__name__
@@ -93,4 +105,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, domain_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(StarletteHTTPException, http_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(RateLimitExceeded, rate_limit_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, unhandled_error_handler)

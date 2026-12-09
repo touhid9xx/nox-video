@@ -29,6 +29,16 @@ class DuplicateResourceError(DomainError):
     default_message = "Resource already exists."
 
 
+class AuthenticationError(DomainError):
+    code = "unauthenticated"
+    default_message = "Authentication required."
+
+
+class AuthorizationError(DomainError):
+    code = "forbidden"
+    default_message = "You are not allowed to perform this action."
+
+
 class JobFailure(DomainError):
     code = "job_failure"
     default_message = "Job failed."

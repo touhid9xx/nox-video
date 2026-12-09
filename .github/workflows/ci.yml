@@ -8,9 +8,24 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vsr
+          POSTGRES_PASSWORD: vsr
+          POSTGRES_DB: vsr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vsr -d vsr"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       LLM_ADAPTER: fake
       MODEL_MODE: mock
+      DB_URL: postgresql+psycopg://vsr:vsr@localhost:5432/vsr
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,5 +42,10 @@ jobs:
         run: mypy backend
       - name: Docker Compose config
         run: docker compose config --quiet
+      - name: Alembic round-trip
+        run: |
+          alembic upgrade head
+          alembic downgrade -1
+          alembic upgrade head
       - name: Tests + coverage (>= 85%)
         run: pytest backend/tests --cov=backend --cov-report=term-missing --cov-fail-under=85

@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from backend.application.ports import HealthPort
+from backend.application.ports import (
+    HealthPort,
+    RefreshTokenBlacklistPort,
+    UserRepositoryPort,
+)
 from backend.core.config import Settings
+from backend.core.security import TokenService
+from backend.domain.entities import User
+from backend.domain.exceptions import AuthenticationError, AuthorizationError
+from backend.domain.value_objects import Role, UserId
 
 
 def get_container(request: Request) -> Any:
@@ -29,3 +39,55 @@ def get_settings(container: Annotated[Any, Depends(get_container)]) -> Settings:
 def get_health(container: Annotated[Any, Depends(get_container)]) -> HealthPort:
     health: HealthPort = container.health
     return health
+
+
+def get_user_repo(container: Annotated[Any, Depends(get_container)]) -> UserRepositoryPort:
+    user_repo: UserRepositoryPort = container.user_repo
+    return user_repo
+
+
+def get_refresh_blacklist(
+    container: Annotated[Any, Depends(get_container)],
+) -> RefreshTokenBlacklistPort:
+    blacklist: RefreshTokenBlacklistPort = container.refresh_blacklist
+    return blacklist
+
+
+def get_token_service(container: Annotated[Any, Depends(get_container)]) -> TokenService:
+    token_service: TokenService = container.token_service
+    return token_service
+
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+async def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)],
+    user_repo: Annotated[UserRepositoryPort, Depends(get_user_repo)],
+    token_service: Annotated[TokenService, Depends(get_token_service)],
+) -> User:
+    if credentials is None:
+        raise AuthenticationError("Missing bearer token")
+    claims = token_service.try_decode_access(credentials.credentials)
+    if claims is None:
+        raise AuthenticationError("Invalid or expired access token")
+    try:
+        user_id = UserId(UUID(str(claims.get("sub", ""))))
+    except ValueError as exc:
+        raise AuthenticationError("Invalid access token subject") from exc
+    user = await user_repo.get_by_id(user_id)
+    if user is None or not user.is_active:
+        raise AuthenticationError("User is not active")
+    return user
+
+
+async def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
+    if user.role is not Role.ADMIN:
+        raise AuthorizationError("Admin role required")
+    return user
+
+
+async def require_operator(user: Annotated[User, Depends(get_current_user)]) -> User:
+    if user.role not in (Role.ADMIN, Role.OPERATOR):
+        raise AuthorizationError("Operator role required")
+    return user

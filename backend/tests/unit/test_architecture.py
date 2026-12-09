@@ -13,9 +13,11 @@ ALL_LAYERS = frozenset(
 )
 
 # Internal layers each layer is allowed to import.
+# `core` is a shared kernel (config/logging/paths/security) and must stay I/O-free;
+# the B2 spec places Argon2/JWT helpers there and expects use cases to call them.
 ALLOWED_INTERNAL: dict[str, frozenset[str]] = {
     "domain": frozenset({"domain"}),
-    "application": frozenset({"domain", "application"}),
+    "application": frozenset({"domain", "application", "core"}),
     "infrastructure": frozenset({"domain", "application", "infrastructure", "core"}),
     "interfaces": frozenset({"domain", "application", "interfaces", "core"}),
     "composition": ALL_LAYERS,
