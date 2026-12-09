@@ -16,6 +16,7 @@ from backend.application.ports import ModelAdapterPort
 from backend.core.logging import get_logger
 from backend.domain.exceptions import ResourceNotFoundError
 from backend.domain.value_objects import ModelName
+from backend.infrastructure.external.prometheus_collectors import observe_model_cache
 
 ModelFactory = Callable[[], ModelAdapterPort]
 
@@ -64,6 +65,7 @@ class ModelRegistry:
         if adapter is not None:
             self._hits[name] = self._hits.get(name, 0) + 1
             self._last_used[name] = self._clock()
+            observe_model_cache(str(name), hit=True)
             return adapter
 
         factory = self._factories.get(name)
@@ -71,6 +73,7 @@ class ModelRegistry:
             raise ResourceNotFoundError(f"Unknown model '{name}'")
 
         self._misses[name] = self._misses.get(name, 0) + 1
+        observe_model_cache(str(name), hit=False)
         adapter = factory()
         await adapter.load()
         self._adapters[name] = adapter

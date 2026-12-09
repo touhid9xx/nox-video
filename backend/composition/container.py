@@ -19,6 +19,7 @@ from backend.application.ports import (
     ModelRegistryPort,
     ProbePort,
     ProgressBusPort,
+    QualityMetricsPort,
     RefreshTokenBlacklistPort,
     StoragePort,
     UserRepositoryPort,
@@ -36,6 +37,7 @@ from backend.infrastructure.drivers.video_io_ffmpeg import FfmpegVideoIO
 from backend.infrastructure.drivers.video_probe_ffprobe import FfprobeVideoProbe
 from backend.infrastructure.external.celery_queue import CeleryJobQueue, create_celery_app
 from backend.infrastructure.external.model_registry import ModelRegistry
+from backend.infrastructure.external.quality_metrics import SkimageQualityMetrics
 from backend.infrastructure.external.redis_pubsub_progress import RedisProgressBus
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.external.system_health import SystemHealth
@@ -80,6 +82,7 @@ class Container:
     video_io: VideoIOPort
     model_registry: ModelRegistryPort
     vram_guard: VramGuardPort
+    quality_metrics: QualityMetricsPort
 
     def dispose(self) -> None:
         self.model_registry.stop_idle_monitor()
@@ -104,6 +107,18 @@ def _build_real_esrgan(settings: Settings, vram_guard: VramGuardPort) -> ModelAd
     return RealEsrganAdapter(settings, vram_guard)
 
 
+def _build_swinir(settings: Settings, vram_guard: VramGuardPort) -> ModelAdapterPort:
+    from backend.infrastructure.drivers.model_swinir import SwinIRAdapter
+
+    return SwinIRAdapter(settings, vram_guard, tile_size=min(settings.model_default_tile_size, 128))
+
+
+def _build_edvr(settings: Settings, vram_guard: VramGuardPort) -> ModelAdapterPort:
+    from backend.infrastructure.drivers.model_edvr import EdvrAdapter
+
+    return EdvrAdapter(settings, vram_guard, tile_size=min(settings.model_default_tile_size, 128))
+
+
 def _model_factories(
     settings: Settings, vram_guard: VramGuardPort
 ) -> dict[ModelName, Callable[[], ModelAdapterPort]]:
@@ -111,7 +126,11 @@ def _model_factories(
         return {
             ModelName(name): mock_model_factory(ModelName(name), scale=4) for name in _MODEL_NAMES
         }
-    return {ModelName("real_esrgan"): lambda: _build_real_esrgan(settings, vram_guard)}
+    return {
+        ModelName("real_esrgan"): lambda: _build_real_esrgan(settings, vram_guard),
+        ModelName("swinir"): lambda: _build_swinir(settings, vram_guard),
+        ModelName("edvr"): lambda: _build_edvr(settings, vram_guard),
+    }
 
 
 def build_container(settings: Settings) -> Container:
@@ -142,4 +161,5 @@ def build_container(settings: Settings) -> Container:
             idle_seconds=settings.model_idle_unload_seconds,
         ),
         vram_guard=vram_guard,
+        quality_metrics=SkimageQualityMetrics(),
     )

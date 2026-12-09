@@ -53,6 +53,8 @@ def run_enhancement_task(job_id: str) -> None:
         storage=container.storage,
         paths=build_paths(settings),
         model_mode=settings.model_mode,
+        run_repo=container.run_repo,
+        quality_metrics=container.quality_metrics,
     )
     log.info("task_started", job_id=job_id, task=ENHANCEMENT_TASK_NAME)
     asyncio.run(use_case.execute(JobId(UUID(job_id))))

@@ -34,6 +34,8 @@ def _build_use_case(
         storage=container.storage,
         paths=build_paths(container.settings),
         model_mode="mock",
+        run_repo=container.run_repo,
+        quality_metrics=container.quality_metrics,
     )
 
 

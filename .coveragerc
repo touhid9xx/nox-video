@@ -2,7 +2,13 @@
 # (coverage.py only reads config from the current directory, not upward).
 [run]
 source = backend
-omit = backend/tests/*
+omit =
+    backend/tests/*
+    # Vendored official architecture definitions (Apache-2.0). They are verified
+    # key-for-key against the official checkpoints by tests/unit/test_model_checkpoints.py
+    # (which need the gitignored weights), not line-by-line unit tested.
+    backend/infrastructure/drivers/model_swinir/swinir_arch.py
+    backend/infrastructure/drivers/model_edvr/edvr_arch.py
 
 [report]
 show_missing = true

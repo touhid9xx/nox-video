@@ -8,6 +8,24 @@
       "sha256": "4FA0D38905F75AC06EB49A7951B426670021BE3018265FD191D2125DF9D682F1",
       "scale": 4,
       "source": "official Real-ESRGAN release (xinntao/Real-ESRGAN v0.1.0)"
+    },
+    {
+      "name": "edvr",
+      "checkpoint": "EDVR_M_woTSA_x4_SR_REDS_official-1edf645c.pth",
+      "url": "https://drive.google.com/uc?id=1C_WdN-NyNj-P7SOB5xIVuHl4EBOwd-Ny",
+      "sha256": "1EDF645C117BA34EA1C7FCF5506079CF9DD361C2BD26B6F3CAD9197A0BA7ADBF",
+      "scale": 4,
+      "source": "official BasicSR model zoo via Google Drive. USER-APPROVED substitution: the spec names EDVR_M_wo_tsa_SRx4_DF2K.pth, which has no deterministic download URL. EDVR-M, 5 frames, with_tsa=false.",
+      "arch": "EDVR-M (num_feat=64, num_frame=5, deformable_groups=8, num_extract_block=5, num_reconstruct_block=10)"
+    },
+    {
+      "name": "swinir",
+      "checkpoint": "003_realSR_BSRGAN_DFOWMFC_s64w8_SwinIR-L_x4_GAN.pth",
+      "url": "https://github.com/JingyunLiang/SwinIR/releases/download/v0.0/003_realSR_BSRGAN_DFOWMFC_s64w8_SwinIR-L_x4_GAN.pth",
+      "sha256": "99ADFA91350A84C99E946C1EB3D8FCE34BC28F57D807B09DC8FE40A316328C0A",
+      "scale": 4,
+      "source": "official SwinIR release (JingyunLiang/SwinIR v0.0)",
+      "arch": "SwinIR-L (embed_dim=240, 9 RSTB x 6 blocks, window=8, nearest+conv upsampler, 3conv residual)"
     }
   ]
 }

@@ -15,12 +15,14 @@ from pathlib import Path
 from uuid import uuid4
 
 from backend.application.ports import (
+    EnhancementRunRepositoryPort,
     IncomingVideo,
     JobRepositoryPort,
     ModelAdapterPort,
     ModelRegistryPort,
     ProgressBusPort,
     ProgressEvent,
+    QualityMetricsPort,
     StoragePort,
     VideoIOPort,
     VideoRepositoryPort,
@@ -28,7 +30,7 @@ from backend.application.ports import (
 )
 from backend.core.logging import get_logger
 from backend.core.paths import AppPaths
-from backend.domain.entities import Job, Video
+from backend.domain.entities import EnhancementRun, Job, Video
 from backend.domain.exceptions import (
     ResourceNotFoundError,
     ValidationError,
@@ -52,6 +54,8 @@ class RunEnhancement:
     storage: StoragePort
     paths: AppPaths
     model_mode: str
+    run_repo: EnhancementRunRepositoryPort
+    quality_metrics: QualityMetricsPort
 
     async def execute(self, job_id: JobId) -> None:
         job = await self.job_repo.get_by_id(job_id)
@@ -99,6 +103,25 @@ class RunEnhancement:
                 )
             output_video = await self._persist_output_video(
                 source, stored.sha256, stored.size_bytes, stored.path, stored.ext, adapter.scale
+            )
+
+            quality = self.quality_metrics.compute(
+                frames_dir, enhanced_dir, scale=adapter.scale, model_name=job.model_name
+            )
+            await self.run_repo.add(
+                EnhancementRun(
+                    id=uuid4(),
+                    job_id=job.id,
+                    input_width=source.width,
+                    input_height=source.height,
+                    output_width=output_video.width,
+                    output_height=output_video.height,
+                    frames_processed=processed,
+                    started_at=job.started_at or datetime.now(UTC),
+                    finished_at=datetime.now(UTC),
+                    psnr=quality.psnr,
+                    ssim=quality.ssim,
+                )
             )
 
             job.output_video_id = output_video.id

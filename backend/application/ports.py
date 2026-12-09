@@ -189,6 +189,26 @@ class FrameExtraction:
     frame_count: int
 
 
+@dataclass(frozen=True, slots=True)
+class QualityMetrics:
+    psnr: float
+    ssim: float
+
+
+class QualityMetricsPort(Protocol):
+    """PSNR/SSIM of enhanced frames against a bicubic reference of the source."""
+
+    def compute(
+        self,
+        source_frames_dir: Path,
+        enhanced_frames_dir: Path,
+        *,
+        scale: int,
+        model_name: ModelName,
+        sample_limit: int = 5,
+    ) -> QualityMetrics: ...
+
+
 class VideoIOPort(Protocol):
     """Frame extraction / reassembly (FFmpeg in production, a fake in tests)."""
 

@@ -9,6 +9,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.application.ports import (
+    ComparisonReportRepositoryPort,
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
@@ -92,6 +93,13 @@ def get_job_queue(container: Annotated[Any, Depends(get_container)]) -> JobQueue
 def get_progress_bus(container: Annotated[Any, Depends(get_container)]) -> ProgressBusPort:
     progress_bus: ProgressBusPort = container.progress_bus
     return progress_bus
+
+
+def get_comparison_report_repo(
+    container: Annotated[Any, Depends(get_container)],
+) -> ComparisonReportRepositoryPort:
+    report_repo: ComparisonReportRepositoryPort = container.report_repo
+    return report_repo
 
 
 _bearer_scheme = HTTPBearer(auto_error=False)

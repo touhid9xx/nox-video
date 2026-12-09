@@ -5,15 +5,14 @@ from __future__ import annotations
 import gc
 from pathlib import Path
 
-import numpy as np
 import torch
-from PIL import Image
 
 from backend.application.ports import ProgressCallback, VramGuardPort
 from backend.core.config import Settings
 from backend.core.logging import get_logger
 from backend.domain.exceptions import ModelLoadError, VideoIOError
 from backend.domain.value_objects import ModelName
+from backend.infrastructure.drivers.frame_ops import read_frame, tiled_forward, write_frame
 from backend.infrastructure.drivers.model_realesrgan.rrdbnet import RRDBNet
 
 log = get_logger("vsr.model_realesrgan")
@@ -98,73 +97,21 @@ class RealEsrganAdapter:
             raise VideoIOError(f"No frames found in {frames_dir}")
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        assert self._device is not None and self._model is not None
         total = len(frame_paths)
         with torch.no_grad():
             for index, frame_path in enumerate(frame_paths, start=1):
                 self._vram_guard.check()
-                tensor = self._read_frame(frame_path)
-                enhanced = self._tiled_infer(tensor)
-                self._write_frame(enhanced, output_dir / frame_path.name)
+                tensor = read_frame(frame_path, self._device, fp16=self._fp16)
+                enhanced = tiled_forward(
+                    tensor,
+                    self._model,
+                    scale=self.scale,
+                    tile_size=self._tile_size,
+                    padding=_TILE_PADDING,
+                    before_tile=lambda: self._vram_guard.check(),
+                )
+                write_frame(enhanced, output_dir / frame_path.name)
                 self._vram_guard.check()
                 on_progress(index, total)
         return total
-
-    def _read_frame(self, path: Path) -> torch.Tensor:
-        assert self._device is not None
-        with Image.open(path) as image:
-            array = np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0
-        tensor = torch.from_numpy(array).permute(2, 0, 1).unsqueeze(0)
-        if self._fp16:
-            tensor = tensor.half()
-        return tensor.to(self._device)
-
-    def _write_frame(self, tensor: torch.Tensor, path: Path) -> None:
-        array = (
-            tensor.clamp(0, 1)
-            .float()
-            .squeeze(0)
-            .mul(255)
-            .round()
-            .byte()
-            .permute(1, 2, 0)
-            .cpu()
-            .numpy()
-        )
-        Image.fromarray(array).save(path)
-
-    def _tiled_infer(self, tensor: torch.Tensor) -> torch.Tensor:
-        model = self._model
-        assert model is not None
-        _, _, height, width = tensor.shape
-        tile = self._tile_size
-        if tile <= 0 or (height <= tile and width <= tile):
-            direct: torch.Tensor = model(tensor)
-            return direct
-
-        scale = self.scale
-        output = torch.zeros(
-            (1, 3, height * scale, width * scale),
-            dtype=tensor.dtype,
-            device=tensor.device,
-        )
-        for y in range(0, height, tile):
-            for x in range(0, width, tile):
-                y0 = max(0, y - _TILE_PADDING)
-                y1 = min(height, y + tile + _TILE_PADDING)
-                x0 = max(0, x - _TILE_PADDING)
-                x1 = min(width, x + tile + _TILE_PADDING)
-
-                self._vram_guard.check()
-                enhanced = model(tensor[:, :, y0:y1, x0:x1])
-
-                top = (y - y0) * scale
-                left = (x - x0) * scale
-                region_height = min(tile, height - y) * scale
-                region_width = min(tile, width - x) * scale
-                output[
-                    :,
-                    :,
-                    y * scale : y * scale + region_height,
-                    x * scale : x * scale + region_width,
-                ] = enhanced[:, :, top : top + region_height, left : left + region_width]
-        return output

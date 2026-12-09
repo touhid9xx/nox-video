@@ -20,6 +20,7 @@ from backend.infrastructure.database import Base, Database
 from backend.infrastructure.drivers.model_mock import mock_model_factory
 from backend.infrastructure.drivers.storage_local import LocalVideoStorage
 from backend.infrastructure.external.model_registry import ModelRegistry
+from backend.infrastructure.external.quality_metrics import SkimageQualityMetrics
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.external.vram_guard import NvmlVramGuard
 from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
@@ -126,6 +127,11 @@ def vram_guard() -> NvmlVramGuard:
 
 
 @pytest.fixture
+def quality_metrics() -> SkimageQualityMetrics:
+    return SkimageQualityMetrics()
+
+
+@pytest.fixture
 def model_registry() -> ModelRegistry:
     return ModelRegistry(
         {
@@ -177,6 +183,7 @@ def container(
     video_io: FakeVideoIO,
     model_registry: ModelRegistry,
     vram_guard: NvmlVramGuard,
+    quality_metrics: SkimageQualityMetrics,
 ) -> Container:
     return Container(
         settings=test_settings,
@@ -198,6 +205,7 @@ def container(
         video_io=video_io,
         model_registry=model_registry,
         vram_guard=vram_guard,
+        quality_metrics=quality_metrics,
     )
 
 
