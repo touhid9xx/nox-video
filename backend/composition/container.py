@@ -11,9 +11,11 @@ from backend.application.ports import (
     ComparisonReportRepositoryPort,
     EnhancementRunRepositoryPort,
     HealthPort,
+    JobQueuePort,
     JobRepositoryPort,
     ModelProfileRepositoryPort,
     ProbePort,
+    ProgressBusPort,
     RefreshTokenBlacklistPort,
     StoragePort,
     UserRepositoryPort,
@@ -24,6 +26,8 @@ from backend.core.security import TokenService
 from backend.infrastructure.database import Database
 from backend.infrastructure.drivers.storage_local import LocalVideoStorage
 from backend.infrastructure.drivers.video_probe_ffprobe import FfprobeVideoProbe
+from backend.infrastructure.external.celery_queue import CeleryJobQueue, create_celery_app
+from backend.infrastructure.external.redis_pubsub_progress import RedisProgressBus
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.external.system_health import SystemHealth
 from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
@@ -59,20 +63,28 @@ class Container:
     token_service: TokenService
     storage: StoragePort
     probe: ProbePort
+    job_queue: JobQueuePort
+    progress_bus: ProgressBusPort
 
     def dispose(self) -> None:
         self.health.close()
         self.refresh_blacklist.close()
+        self.progress_bus.close()
         self.database.dispose()
 
 
-def build_container(settings: Settings) -> Container:
-    database = Database(settings)
-    redis_client: redis.Redis = redis.Redis.from_url(
+def _redis_client(settings: Settings) -> redis.Redis:
+    return redis.Redis.from_url(
         settings.redis_url,
         socket_timeout=settings.redis_timeout_seconds,
         socket_connect_timeout=settings.redis_timeout_seconds,
     )
+
+
+def build_container(settings: Settings) -> Container:
+    database = Database(settings)
+    redis_client = _redis_client(settings)
+    progress_redis = _redis_client(settings)
     return Container(
         settings=settings,
         health=SystemHealth(settings),
@@ -88,4 +100,6 @@ def build_container(settings: Settings) -> Container:
         token_service=TokenService.from_settings(settings),
         storage=LocalVideoStorage(settings),
         probe=FfprobeVideoProbe(settings),
+        job_queue=CeleryJobQueue(create_celery_app(settings)),
+        progress_bus=RedisProgressBus(progress_redis),
     )

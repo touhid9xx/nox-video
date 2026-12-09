@@ -11,6 +11,7 @@ from backend.core.config import Settings
 from backend.core.logging import configure_logging
 from backend.interfaces.api.v1.routes_auth import router as auth_router
 from backend.interfaces.api.v1.routes_health import router as health_router
+from backend.interfaces.api.v1.routes_jobs import router as jobs_router
 from backend.interfaces.api.v1.routes_videos import router as videos_router
 from backend.interfaces.errors import register_exception_handlers
 from backend.interfaces.middleware.request_id import RequestIdMiddleware
@@ -44,6 +45,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(videos_router, prefix=settings.api_v1_prefix)
+    app.include_router(jobs_router, prefix=settings.api_v1_prefix)
 
     Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
     return app

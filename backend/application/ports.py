@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Protocol
@@ -151,6 +152,34 @@ class StoragePort(Protocol):
 
 class ProbePort(Protocol):
     async def probe(self, path: Path) -> VideoMetadata: ...
+
+
+class JobQueuePort(Protocol):
+    """Hand a job id to the worker queue (Celery/Redis in production)."""
+
+    def enqueue_enhancement(self, job_id: JobId) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ProgressEvent:
+    """Vendor-neutral progress payload (SSE data)."""
+
+    event: str  # status | progress | done | error | heartbeat
+    job_id: str
+    status: str | None = None
+    progress: float | None = None
+    message: str | None = None
+    vram_peak_mb: int | None = None
+
+
+class ProgressBusPort(Protocol):
+    """Pub/sub for live job progress (Redis channel vsr:stream:<job_id>)."""
+
+    async def publish(self, job_id: JobId, event: ProgressEvent) -> None: ...
+
+    def subscribe(self, job_id: JobId) -> AsyncIterator[ProgressEvent]: ...
+
+    def close(self) -> None: ...
 
 
 class RefreshTokenBlacklistPort(Protocol):

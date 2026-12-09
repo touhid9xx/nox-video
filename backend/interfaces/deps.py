@@ -10,7 +10,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.application.ports import (
     HealthPort,
+    JobQueuePort,
+    JobRepositoryPort,
     ProbePort,
+    ProgressBusPort,
     RefreshTokenBlacklistPort,
     StoragePort,
     UserRepositoryPort,
@@ -74,6 +77,21 @@ def get_storage(container: Annotated[Any, Depends(get_container)]) -> StoragePor
 def get_probe(container: Annotated[Any, Depends(get_container)]) -> ProbePort:
     probe: ProbePort = container.probe
     return probe
+
+
+def get_job_repo(container: Annotated[Any, Depends(get_container)]) -> JobRepositoryPort:
+    job_repo: JobRepositoryPort = container.job_repo
+    return job_repo
+
+
+def get_job_queue(container: Annotated[Any, Depends(get_container)]) -> JobQueuePort:
+    job_queue: JobQueuePort = container.job_queue
+    return job_queue
+
+
+def get_progress_bus(container: Annotated[Any, Depends(get_container)]) -> ProgressBusPort:
+    progress_bus: ProgressBusPort = container.progress_bus
+    return progress_bus
 
 
 _bearer_scheme = HTTPBearer(auto_error=False)

@@ -33,6 +33,9 @@ class VideoStatus(StrEnum):
     DELETED = "deleted"
 
 
+TERMINAL_JOB_STATUSES = frozenset({JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.VRAM_LIMIT})
+
+
 class ScaleFactor(IntEnum):
     X2 = 2
     X4 = 4

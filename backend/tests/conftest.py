@@ -32,7 +32,13 @@ from backend.infrastructure.repositories.sqlalchemy_model_profile import (
 from backend.infrastructure.repositories.sqlalchemy_user import SqlAlchemyUserRepository
 from backend.infrastructure.repositories.sqlalchemy_video import SqlAlchemyVideoRepository
 from backend.interfaces.rate_limit import limiter
-from backend.tests.fakes import FakeHealth, FakeProbe, make_settings
+from backend.tests.fakes import (
+    FakeHealth,
+    FakeJobQueue,
+    FakeProbe,
+    FakeProgressBus,
+    make_settings,
+)
 
 
 @pytest.fixture
@@ -105,6 +111,16 @@ def probe() -> FakeProbe:
 
 
 @pytest.fixture
+def job_queue() -> FakeJobQueue:
+    return FakeJobQueue()
+
+
+@pytest.fixture
+def progress_bus() -> FakeProgressBus:
+    return FakeProgressBus()
+
+
+@pytest.fixture
 def refresh_blacklist() -> RedisRefreshTokenBlacklist:
     return RedisRefreshTokenBlacklist(fakeredis.FakeRedis())
 
@@ -130,6 +146,8 @@ def container(
     token_service: TokenService,
     storage: LocalVideoStorage,
     probe: FakeProbe,
+    job_queue: FakeJobQueue,
+    progress_bus: FakeProgressBus,
 ) -> Container:
     return Container(
         settings=test_settings,
@@ -146,6 +164,8 @@ def container(
         token_service=token_service,
         storage=storage,
         probe=probe,
+        job_queue=job_queue,
+        progress_bus=progress_bus,
     )
 
 
