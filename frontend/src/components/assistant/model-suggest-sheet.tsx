@@ -80,7 +80,7 @@ export function ModelSuggestSheet({ videoId, onUse }: ModelSuggestSheetProps) {
               className="space-y-4 rounded-xl border border-border/70 p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <Badge variant="outline" className="border-violet/40 bg-violet/10 text-violet">
+                <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">
                   {data.model}
                 </Badge>
                 <span className="text-xs uppercase tracking-widest text-muted-foreground">
