@@ -36,5 +36,5 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
-        container.dispose()
+        await container.dispose()
         log.info("app_shutdown")

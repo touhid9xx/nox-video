@@ -63,4 +63,4 @@ def run_enhancement_task(job_id: str) -> None:
 
 @worker_shutdown.connect
 def _on_worker_shutdown(**_kwargs: object) -> None:
-    container.dispose()
+    asyncio.run(container.dispose())

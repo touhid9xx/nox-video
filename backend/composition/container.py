@@ -14,6 +14,7 @@ from backend.application.ports import (
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
+    LlmPort,
     ModelAdapterPort,
     ModelProfileRepositoryPort,
     ModelRegistryPort,
@@ -31,6 +32,7 @@ from backend.core.config import Settings
 from backend.core.security import TokenService
 from backend.domain.value_objects import ModelName
 from backend.infrastructure.database import Database
+from backend.infrastructure.drivers.agent_opencode import FakeLlmAdapter, OpenCodeLlmAdapter
 from backend.infrastructure.drivers.model_mock import mock_model_factory
 from backend.infrastructure.drivers.storage_local import LocalVideoStorage
 from backend.infrastructure.drivers.video_io_ffmpeg import FfmpegVideoIO
@@ -83,9 +85,11 @@ class Container:
     model_registry: ModelRegistryPort
     vram_guard: VramGuardPort
     quality_metrics: QualityMetricsPort
+    llm: LlmPort
 
-    def dispose(self) -> None:
+    async def dispose(self) -> None:
         self.model_registry.stop_idle_monitor()
+        await self.llm.aclose()
         self.health.close()
         self.refresh_blacklist.close()
         self.progress_bus.close()
@@ -162,4 +166,5 @@ def build_container(settings: Settings) -> Container:
         ),
         vram_guard=vram_guard,
         quality_metrics=SkimageQualityMetrics(),
+        llm=(FakeLlmAdapter() if settings.llm_adapter == "fake" else OpenCodeLlmAdapter(settings)),
     )

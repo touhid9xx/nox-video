@@ -1,0 +1,9 @@
+{
+  "model_select_v1": {
+    "file": "model_select_v1.txt",
+    "version": "v1",
+    "task": "model_selection",
+    "temperature": 0,
+    "output_schema": "ModelSuggestion"
+  }
+}

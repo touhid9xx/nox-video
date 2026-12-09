@@ -17,6 +17,7 @@ from backend.core.config import Settings
 from backend.core.security import TokenService
 from backend.domain.value_objects import ModelName
 from backend.infrastructure.database import Base, Database
+from backend.infrastructure.drivers.agent_opencode import FakeLlmAdapter
 from backend.infrastructure.drivers.model_mock import mock_model_factory
 from backend.infrastructure.drivers.storage_local import LocalVideoStorage
 from backend.infrastructure.external.model_registry import ModelRegistry
@@ -132,6 +133,11 @@ def quality_metrics() -> SkimageQualityMetrics:
 
 
 @pytest.fixture
+def llm() -> FakeLlmAdapter:
+    return FakeLlmAdapter()
+
+
+@pytest.fixture
 def model_registry() -> ModelRegistry:
     return ModelRegistry(
         {
@@ -184,6 +190,7 @@ def container(
     model_registry: ModelRegistry,
     vram_guard: NvmlVramGuard,
     quality_metrics: SkimageQualityMetrics,
+    llm: FakeLlmAdapter,
 ) -> Container:
     return Container(
         settings=test_settings,
@@ -206,6 +213,7 @@ def container(
         model_registry=model_registry,
         vram_guard=vram_guard,
         quality_metrics=quality_metrics,
+        llm=llm,
     )
 
 

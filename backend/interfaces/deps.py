@@ -14,6 +14,7 @@ from backend.application.ports import (
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
+    LlmPort,
     ProbePort,
     ProgressBusPort,
     RefreshTokenBlacklistPort,
@@ -64,6 +65,11 @@ def get_refresh_blacklist(
 def get_token_service(container: Annotated[Any, Depends(get_container)]) -> TokenService:
     token_service: TokenService = container.token_service
     return token_service
+
+
+def get_llm(container: Annotated[Any, Depends(get_container)]) -> LlmPort:
+    llm: LlmPort = container.llm
+    return llm
 
 
 def get_video_repo(container: Annotated[Any, Depends(get_container)]) -> VideoRepositoryPort:

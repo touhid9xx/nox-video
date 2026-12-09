@@ -5,8 +5,10 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO, Protocol
+from typing import BinaryIO, Literal, Protocol
 from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.domain.entities import (
     AuditLog,
@@ -267,6 +269,37 @@ class VramGuardPort(Protocol):
 
     @property
     def peak_mb(self) -> int: ...
+
+
+@dataclass(frozen=True, slots=True)
+class VideoCharacteristics:
+    """Vendor-neutral input for the advisory model selector."""
+
+    width: int
+    height: int
+    duration_seconds: float
+    fps: float
+    codec: str
+    motion_estimate: str | None = None
+
+
+class ModelSuggestion(BaseModel):
+    """Validated LLM advisory output. Never dispatched without passing this schema."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    model: Literal["real_esrgan", "edvr", "swinir"]
+    tile: int = Field(ge=64, le=512)
+    fp16: bool
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class LlmPort(Protocol):
+    """Advisory LLM (model selection). Never touches frames, FFmpeg or files."""
+
+    async def suggest_model(self, characteristics: VideoCharacteristics) -> ModelSuggestion: ...
+
+    async def aclose(self) -> None: ...
 
 
 class RefreshTokenBlacklistPort(Protocol):
