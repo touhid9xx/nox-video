@@ -28,6 +28,12 @@ dependencies = [
   "prometheus-fastapi-instrumentator>=8.0,<9.0",
   "prometheus-client>=0.21,<1.0",
   "pynvml>=11.5,<12.0",
+  # Pascal (GTX 1060, sm_61) needs a cu126 wheel; torch 2.14 is the last CUDA 12.x release.
+  # Install the CUDA build explicitly:
+  #   pip install torch==2.14.1+cu126 --index-url https://download.pytorch.org/whl/cu126
+  "torch>=2.5,<2.15",
+  "numpy>=1.26,<3",
+  "pillow>=10,<14",
 ]
 
 [project.optional-dependencies]
@@ -57,7 +63,10 @@ packages = [
   "backend.infrastructure",
   "backend.infrastructure.repositories",
   "backend.infrastructure.drivers",
+  "backend.infrastructure.drivers.model_mock",
+  "backend.infrastructure.drivers.model_realesrgan",
   "backend.infrastructure.drivers.storage_local",
+  "backend.infrastructure.drivers.video_io_ffmpeg",
   "backend.infrastructure.drivers.video_probe_ffprobe",
   "backend.infrastructure.external",
   "backend.interfaces",

@@ -15,9 +15,13 @@ from backend.composition.app_factory import create_app
 from backend.composition.container import Container
 from backend.core.config import Settings
 from backend.core.security import TokenService
+from backend.domain.value_objects import ModelName
 from backend.infrastructure.database import Base, Database
+from backend.infrastructure.drivers.model_mock import mock_model_factory
 from backend.infrastructure.drivers.storage_local import LocalVideoStorage
+from backend.infrastructure.external.model_registry import ModelRegistry
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
+from backend.infrastructure.external.vram_guard import NvmlVramGuard
 from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
 from backend.infrastructure.repositories.sqlalchemy_comparison_report import (
     SqlAlchemyComparisonReportRepository,
@@ -37,6 +41,7 @@ from backend.tests.fakes import (
     FakeJobQueue,
     FakeProbe,
     FakeProgressBus,
+    FakeVideoIO,
     make_settings,
 )
 
@@ -111,6 +116,27 @@ def probe() -> FakeProbe:
 
 
 @pytest.fixture
+def video_io() -> FakeVideoIO:
+    return FakeVideoIO()
+
+
+@pytest.fixture
+def vram_guard() -> NvmlVramGuard:
+    return NvmlVramGuard(limit_mb=5900)
+
+
+@pytest.fixture
+def model_registry() -> ModelRegistry:
+    return ModelRegistry(
+        {
+            ModelName(name): mock_model_factory(ModelName(name), scale=4)
+            for name in ("real_esrgan", "edvr", "swinir")
+        },
+        idle_seconds=300,
+    )
+
+
+@pytest.fixture
 def job_queue() -> FakeJobQueue:
     return FakeJobQueue()
 
@@ -148,6 +174,9 @@ def container(
     probe: FakeProbe,
     job_queue: FakeJobQueue,
     progress_bus: FakeProgressBus,
+    video_io: FakeVideoIO,
+    model_registry: ModelRegistry,
+    vram_guard: NvmlVramGuard,
 ) -> Container:
     return Container(
         settings=test_settings,
@@ -166,6 +195,9 @@ def container(
         probe=probe,
         job_queue=job_queue,
         progress_bus=progress_bus,
+        video_io=video_io,
+        model_registry=model_registry,
+        vram_guard=vram_guard,
     )
 
 

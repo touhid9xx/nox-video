@@ -17,6 +17,7 @@ from backend.application.use_cases.run_enhancement import RunEnhancement
 from backend.composition.container import Container, build_container
 from backend.core.config import Settings
 from backend.core.logging import configure_logging, get_logger
+from backend.core.paths import build_paths
 from backend.domain.value_objects import JobId
 from backend.infrastructure.external.celery_queue import (
     ENHANCEMENT_TASK_NAME,
@@ -30,13 +31,27 @@ log = get_logger("vsr.worker")
 container: Container = build_container(settings)
 celery_app: Celery = create_celery_app(settings)
 
+if settings.model_mode == "real":
+    import torch
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("GPU worker requires CUDA; set MODEL_MODE=mock for CPU-only development")
+
+container.model_registry.start_idle_monitor()
+
 
 @celery_app.task(name=ENHANCEMENT_TASK_NAME, queue=GPU_QUEUE)
 def run_enhancement_task(job_id: str) -> None:
-    """Celery entrypoint for one enhancement job (mock in B5, real model in B6)."""
+    """Celery entrypoint for one enhancement job."""
     use_case = RunEnhancement(
         job_repo=container.job_repo,
+        video_repo=container.video_repo,
         progress_bus=container.progress_bus,
+        video_io=container.video_io,
+        model_registry=container.model_registry,
+        vram_guard=container.vram_guard,
+        storage=container.storage,
+        paths=build_paths(settings),
         model_mode=settings.model_mode,
     )
     log.info("task_started", job_id=job_id, task=ENHANCEMENT_TASK_NAME)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import redis
@@ -13,23 +14,32 @@ from backend.application.ports import (
     HealthPort,
     JobQueuePort,
     JobRepositoryPort,
+    ModelAdapterPort,
     ModelProfileRepositoryPort,
+    ModelRegistryPort,
     ProbePort,
     ProgressBusPort,
     RefreshTokenBlacklistPort,
     StoragePort,
     UserRepositoryPort,
+    VideoIOPort,
     VideoRepositoryPort,
+    VramGuardPort,
 )
 from backend.core.config import Settings
 from backend.core.security import TokenService
+from backend.domain.value_objects import ModelName
 from backend.infrastructure.database import Database
+from backend.infrastructure.drivers.model_mock import mock_model_factory
 from backend.infrastructure.drivers.storage_local import LocalVideoStorage
+from backend.infrastructure.drivers.video_io_ffmpeg import FfmpegVideoIO
 from backend.infrastructure.drivers.video_probe_ffprobe import FfprobeVideoProbe
 from backend.infrastructure.external.celery_queue import CeleryJobQueue, create_celery_app
+from backend.infrastructure.external.model_registry import ModelRegistry
 from backend.infrastructure.external.redis_pubsub_progress import RedisProgressBus
 from backend.infrastructure.external.redis_refresh_blacklist import RedisRefreshTokenBlacklist
 from backend.infrastructure.external.system_health import SystemHealth
+from backend.infrastructure.external.vram_guard import NvmlVramGuard
 from backend.infrastructure.repositories.sqlalchemy_audit import SqlAlchemyAuditLogRepository
 from backend.infrastructure.repositories.sqlalchemy_comparison_report import (
     SqlAlchemyComparisonReportRepository,
@@ -43,6 +53,8 @@ from backend.infrastructure.repositories.sqlalchemy_model_profile import (
 )
 from backend.infrastructure.repositories.sqlalchemy_user import SqlAlchemyUserRepository
 from backend.infrastructure.repositories.sqlalchemy_video import SqlAlchemyVideoRepository
+
+_MODEL_NAMES = ("real_esrgan", "edvr", "swinir")
 
 
 @dataclass
@@ -65,8 +77,12 @@ class Container:
     probe: ProbePort
     job_queue: JobQueuePort
     progress_bus: ProgressBusPort
+    video_io: VideoIOPort
+    model_registry: ModelRegistryPort
+    vram_guard: VramGuardPort
 
     def dispose(self) -> None:
+        self.model_registry.stop_idle_monitor()
         self.health.close()
         self.refresh_blacklist.close()
         self.progress_bus.close()
@@ -81,10 +97,28 @@ def _redis_client(settings: Settings) -> redis.Redis:
     )
 
 
+def _build_real_esrgan(settings: Settings, vram_guard: VramGuardPort) -> ModelAdapterPort:
+    # Imported lazily so MODEL_MODE=mock never pays the torch import cost.
+    from backend.infrastructure.drivers.model_realesrgan import RealEsrganAdapter
+
+    return RealEsrganAdapter(settings, vram_guard)
+
+
+def _model_factories(
+    settings: Settings, vram_guard: VramGuardPort
+) -> dict[ModelName, Callable[[], ModelAdapterPort]]:
+    if settings.model_mode == "mock":
+        return {
+            ModelName(name): mock_model_factory(ModelName(name), scale=4) for name in _MODEL_NAMES
+        }
+    return {ModelName("real_esrgan"): lambda: _build_real_esrgan(settings, vram_guard)}
+
+
 def build_container(settings: Settings) -> Container:
     database = Database(settings)
     redis_client = _redis_client(settings)
     progress_redis = _redis_client(settings)
+    vram_guard = NvmlVramGuard(settings.gpu_vram_limit_mb, settings.gpu_device_index)
     return Container(
         settings=settings,
         health=SystemHealth(settings),
@@ -102,4 +136,10 @@ def build_container(settings: Settings) -> Container:
         probe=FfprobeVideoProbe(settings),
         job_queue=CeleryJobQueue(create_celery_app(settings)),
         progress_bus=RedisProgressBus(progress_redis),
+        video_io=FfmpegVideoIO(settings),
+        model_registry=ModelRegistry(
+            _model_factories(settings, vram_guard),
+            idle_seconds=settings.model_idle_unload_seconds,
+        ),
+        vram_guard=vram_guard,
     )

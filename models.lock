@@ -1,4 +1,13 @@
 {
-  "_comment": "Checkpoint pins (URL + SHA256). Filled in B6/B7; verified with Get-FileHash before any gate passes.",
-  "models": []
+  "_comment": "Checkpoint pins (URL + SHA256). Verify with: Get-FileHash <file> -Algorithm SHA256. No silent substitutions.",
+  "models": [
+    {
+      "name": "real_esrgan",
+      "checkpoint": "RealESRGAN_x4plus.pth",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+      "sha256": "4FA0D38905F75AC06EB49A7951B426670021BE3018265FD191D2125DF9D682F1",
+      "scale": 4,
+      "source": "official Real-ESRGAN release (xinntao/Real-ESRGAN v0.1.0)"
+    }
+  ]
 }

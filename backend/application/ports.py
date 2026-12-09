@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Protocol
@@ -18,6 +18,8 @@ from backend.domain.entities import (
     Video,
 )
 from backend.domain.value_objects import JobId, ModelName, UserId, VideoId, VideoStatus
+
+ProgressCallback = Callable[[int, int], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +182,71 @@ class ProgressBusPort(Protocol):
     def subscribe(self, job_id: JobId) -> AsyncIterator[ProgressEvent]: ...
 
     def close(self) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class FrameExtraction:
+    frame_count: int
+
+
+class VideoIOPort(Protocol):
+    """Frame extraction / reassembly (FFmpeg in production, a fake in tests)."""
+
+    async def extract_frames(self, video_path: Path, frames_dir: Path) -> FrameExtraction: ...
+
+    async def reassemble(
+        self,
+        frames_dir: Path,
+        output_path: Path,
+        *,
+        fps: float,
+        audio_source: Path | None = None,
+    ) -> Path: ...
+
+
+class ModelAdapterPort(Protocol):
+    """One upscaling model. Frames are file-based so tensors never leave infrastructure."""
+
+    name: ModelName
+    scale: int
+
+    @property
+    def is_loaded(self) -> bool: ...
+
+    async def load(self) -> None: ...
+
+    async def unload(self) -> None: ...
+
+    def enhance_frames(
+        self, frames_dir: Path, output_dir: Path, on_progress: ProgressCallback
+    ) -> int: ...
+
+
+class ModelRegistryPort(Protocol):
+    """Lazy-loading model cache with idle auto-unload."""
+
+    async def get_or_load(self, name: ModelName) -> ModelAdapterPort: ...
+
+    def mark_used(self, name: ModelName) -> None: ...
+
+    async def unload(self, name: ModelName) -> None: ...
+
+    async def unload_idle(self) -> list[ModelName]: ...
+
+    def start_idle_monitor(self) -> None: ...
+
+    def stop_idle_monitor(self) -> None: ...
+
+
+class VramGuardPort(Protocol):
+    """Hard VRAM ceiling: aborts with VRAMLimitError when the limit is reached."""
+
+    def check(self) -> int: ...
+
+    def reset_peak(self) -> None: ...
+
+    @property
+    def peak_mb(self) -> int: ...
 
 
 class RefreshTokenBlacklistPort(Protocol):
