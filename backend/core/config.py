@@ -65,7 +65,9 @@ class Settings(BaseSettings):
     model_dir: Path = Path("models")
     model_idle_unload_seconds: int = 300
     model_cache_ttl_seconds: int = 300
-    model_default_tile_size: int = 256
+    # Measured on a GTX 1060 6 GB: 512 is ~16% faster than 256 and peaks at 2567 MB
+    # (FP16 is slower and uses more VRAM on Pascal).
+    model_default_tile_size: int = 512
     model_default_fp16: bool = True
 
     # --- VIDEO_* -------------------------------------------------------

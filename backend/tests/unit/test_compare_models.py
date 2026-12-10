@@ -71,6 +71,31 @@ def test_nearest_upscale_scores_worse(
     assert 0 < metrics.ssim < 1
 
 
+def test_sampling_spreads_across_the_clip(
+    quality_metrics: SkimageQualityMetrics, tmp_path: Path
+) -> None:
+    source_dir = tmp_path / "src"
+    enhanced_dir = tmp_path / "enh"
+    source_dir.mkdir()
+    enhanced_dir.mkdir()
+    for index in range(10):
+        image = _pattern(index + 1)
+        image.save(source_dir / f"frame_{index + 1:08d}.png")
+        # Everything is a perfect bicubic match except the LAST frame, which is
+        # degraded. First-N sampling would never see it and would report ~100 dB.
+        if index == 9:
+            enhanced = Image.new("RGB", (16 * SCALE, 12 * SCALE), (0, 0, 0))
+        else:
+            enhanced = image.resize((16 * SCALE, 12 * SCALE), Image.Resampling.BICUBIC)
+        enhanced.save(enhanced_dir / f"frame_{index + 1:08d}.png")
+
+    metrics = quality_metrics.compute(
+        source_dir, enhanced_dir, scale=SCALE, model_name=ModelName("real_esrgan")
+    )
+
+    assert metrics.psnr < 100  # the degraded last frame was sampled
+
+
 def test_missing_enhanced_frames_return_zero(
     quality_metrics: SkimageQualityMetrics, tmp_path: Path
 ) -> None:

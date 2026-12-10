@@ -1,17 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  CircleDashed,
-  Loader2,
-  TriangleAlert,
-  XCircle,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
+import { JOB_STATUS_UI, JobStatusBadge } from "@/components/jobs/job-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getJob } from "@/lib/api/jobs";
@@ -19,37 +12,6 @@ import { jobKeys } from "@/lib/api/query-keys";
 import { useJobStream } from "@/lib/hooks/use-job-stream";
 import type { JobStatus } from "@/lib/schemas/jobs";
 import { useAuthStore } from "@/lib/stores/auth-store";
-
-const STATUS_UI: Record<
-  JobStatus,
-  { label: string; className: string; icon: typeof Loader2 }
-> = {
-  queued: {
-    label: "Queued",
-    className: "border-warning/40 bg-warning/10 text-warning",
-    icon: CircleDashed,
-  },
-  running: {
-    label: "Running",
-    className: "border-warning/40 bg-warning/10 text-warning",
-    icon: Loader2,
-  },
-  completed: {
-    label: "Completed",
-    className: "border-success/40 bg-success/10 text-success",
-    icon: CheckCircle2,
-  },
-  failed: {
-    label: "Failed",
-    className: "border-rose/40 bg-rose/10 text-rose",
-    icon: XCircle,
-  },
-  vram_limit: {
-    label: "VRAM limit",
-    className: "border-rose/40 bg-rose/10 text-rose",
-    icon: TriangleAlert,
-  },
-};
 
 function asJobStatus(value: string | null | undefined): JobStatus {
   if (value === "running" || value === "completed" || value === "failed" || value === "vram_limit") {
@@ -72,8 +34,7 @@ export function JobProgress({ jobId }: { jobId: string }) {
   const status = asJobStatus(lastEvent?.status ?? job?.status);
   const progress = Math.min(1, Math.max(0, lastEvent?.progress ?? job?.progress ?? 0));
   const vramPeak = lastEvent?.vram_peak_mb ?? job?.vram_peak_mb ?? null;
-  const statusUi = STATUS_UI[status];
-  const StatusIcon = statusUi.icon;
+  const statusLabel = JOB_STATUS_UI[status].label;
   const dashOffset = CIRCUMFERENCE * (1 - progress);
 
   return (
@@ -123,14 +84,9 @@ export function JobProgress({ jobId }: { jobId: string }) {
               </span>
             </div>
 
-            <Badge
-              variant="outline"
-              data-testid="job-status-chip"
-              className={`gap-1 ${statusUi.className}`}
-            >
-              <StatusIcon className={status === "running" ? "size-3 animate-spin" : "size-3"} />
-              {statusUi.label}
-            </Badge>
+            <span data-testid="job-status-chip">
+              <JobStatusBadge status={status} />
+            </span>
 
             <div
               data-testid="job-stream-indicator"
@@ -154,7 +110,7 @@ export function JobProgress({ jobId }: { jobId: string }) {
             <span className="text-muted-foreground">Model</span>
             <span>{job?.model_name ?? "–"}</span>
             <span className="text-muted-foreground">Status</span>
-            <span>{statusUi.label}</span>
+            <span>{statusLabel}</span>
             <span className="text-muted-foreground">VRAM peak</span>
             <span>{vramPeak !== null ? `${vramPeak} MB` : "–"}</span>
             <span className="text-muted-foreground">Latency</span>

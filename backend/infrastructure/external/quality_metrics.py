@@ -15,6 +15,18 @@ from backend.domain.value_objects import ModelName
 _MAX_PSNR = 100.0
 
 
+def _evenly_spaced(items: list[Path], count: int) -> list[Path]:
+    """Pick `count` items spread across the list (inclusive of both ends)."""
+    if count <= 0:
+        return []
+    if len(items) <= count:
+        return items
+    if count == 1:
+        return [items[0]]
+    indexes = [round(index * (len(items) - 1) / (count - 1)) for index in range(count)]
+    return [items[index] for index in indexes]
+
+
 class SkimageQualityMetrics:
     """Implements QualityMetricsPort. Vendor arrays stay inside this adapter."""
 
@@ -27,9 +39,12 @@ class SkimageQualityMetrics:
         model_name: ModelName,
         sample_limit: int = 5,
     ) -> QualityMetrics:
-        source_frames = sorted(source_frames_dir.glob("frame_*.png"))[:sample_limit]
-        if not source_frames:
+        all_frames = sorted(source_frames_dir.glob("frame_*.png"))
+        if not all_frames:
             return QualityMetrics(psnr=0.0, ssim=0.0)
+        # Even sampling: the first N frames are often a static intro and would
+        # misleadingly score ~perfect against a bicubic reference.
+        source_frames = _evenly_spaced(all_frames, sample_limit)
 
         psnr_values: list[float] = []
         ssim_values: list[float] = []
@@ -49,12 +64,15 @@ class SkimageQualityMetrics:
                 enhanced = np.asarray(image.convert("RGB"), dtype=np.float64)
             if reference.shape != enhanced.shape:
                 continue
-            psnr_values.append(
-                float(
-                    peak_signal_noise_ratio(  # type: ignore[no-untyped-call]
-                        reference, enhanced, data_range=255.0
-                    )
+            psnr_value = float(
+                peak_signal_noise_ratio(  # type: ignore[no-untyped-call]
+                    reference, enhanced, data_range=255.0
                 )
+            )
+            # Identical frames give inf; clamp per frame so one perfect frame
+            # cannot make the mean infinite.
+            psnr_values.append(
+                _MAX_PSNR if not math.isfinite(psnr_value) else min(psnr_value, _MAX_PSNR)
             )
             ssim_values.append(
                 float(
